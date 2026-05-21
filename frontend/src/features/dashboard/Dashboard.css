@@ -516,42 +516,49 @@
 
 /* Announcement Detail Modal */
 .announcement-detail-modal {
-  max-width: 600px;
-  max-height: 80vh;
+  max-width: 760px;
+  width: min(760px, 92vw);
+  max-height: 88vh;
   overflow-y: auto;
   background: #1a1a1a !important;
   color: #e5e7eb !important;
+  padding: 2.5rem;
 }
 
 .announcement-detail-modal h3 {
   margin: 0;
   color: #e5e7eb;
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .announcement-detail-header {
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
   border-bottom: 1px solid #2a2a2a;
 }
 
 .announcement-detail-header .announcement-date {
   display: block;
-  color: #999;
-  font-size: 13px;
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .announcement-detail-date {
   display: block;
-  color: #9ca3af;
-  font-size: 12px;
-  margin-top: 6px;
+  color: #cbd5e1;
+  font-size: 13px;
+  margin-top: 8px;
+  font-weight: 600;
 }
 
 .announcement-type-badge {
   display: inline-block;
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 11px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   margin-right: 12px;
@@ -579,14 +586,15 @@
 .announcement-byline {
   display: block;
   color: #9ca3af;
-  font-size: 12px;
-  margin-top: 6px;
+  font-size: 13px;
+  margin-top: 8px;
   font-style: italic;
+  font-weight: 600;
 }
 
 .announcement-detail-content {
-  margin-bottom: 20px;
-  line-height: 1.6;
+  margin-bottom: 24px;
+  line-height: 1.75;
   color: #e5e7eb;
   white-space: pre-wrap;
   word-wrap: break-word;
@@ -594,6 +602,15 @@
 
 .announcement-detail-content p {
   margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+}
+
+.announcement-detail-modal .btn-confirm {
+  min-width: 120px;
+  padding: 0.9rem 1.7rem;
+  font-size: 1.05rem;
+  font-weight: 800;
 }
 
 /* Admin Announcement Modal */

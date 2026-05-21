@@ -67,15 +67,14 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchAnnouncements = async () => {
             try {
-                const response = await axios.get(`http://localhost:8080/api/announcements/all?page=${currentPage}&size=5`);
+                const response = await axios.get('http://localhost:8080/api/announcements/all?page=0&size=1000');
                 setAnnouncements(response.data.content);
-                setTotalPages(response.data.totalPages);
             } catch (error) {
                 console.error('Error fetching announcements:', error);
             }
         };
         fetchAnnouncements();
-    }, [currentPage]);
+    }, []);
 
     useEffect(() => {
         const fetchUnreadCount = async () => {
@@ -192,7 +191,7 @@ const Dashboard = () => {
             {/* Logout Confirmation Modal */}
             {showLogoutConfirm && (
                 <div className="modal-overlay">
-                    <div className="modal-content">
+                    <div className="modal-content logout-modal">
                         <h3>Confirm Logout</h3>
                         <p>Are you sure you want to logout?</p>
                         <div className="modal-buttons">

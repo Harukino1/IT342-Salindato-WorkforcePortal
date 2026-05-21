@@ -78,7 +78,7 @@ const AdminAttendance = () => {
     <div className="dashboard admin-page">
       {showLogoutConfirm && (
         <div className="modal-overlay">
-          <div className="modal-content">
+          <div className="modal-content logout-modal">
             <h3>Confirm Logout</h3>
             <p>Are you sure you want to logout?</p>
             <div className="modal-buttons">

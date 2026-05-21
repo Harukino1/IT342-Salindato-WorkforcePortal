@@ -357,6 +357,12 @@
   color: #e5e7eb;
 }
 
+.modal-content.logout-modal,
+.announcement-detail-modal,
+.announcement-detail-modal * {
+  color: #e5e7eb !important;
+}
+
 .modal-content h3 {
   margin: 0 0 1rem 0;
   color: #e5e7eb;

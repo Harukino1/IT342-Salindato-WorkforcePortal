@@ -1,1 +1,328 @@
-export { default } from '../../pages/Dashboard.jsx';
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import axios from 'axios';
+import { useAuth } from '../../shared/hooks/useAuth';
+import './Dashboard.css';
+
+const Dashboard = () => {
+    const navigate = useNavigate();
+    const { user, token, logout } = useAuth();
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const [isClockedIn, setIsClockedIn] = useState(false);
+    const [isClockingIn, setIsClockingIn] = useState(false);
+    const [announcements, setAnnouncements] = useState([]);
+    const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
+    const [showAnnouncementDetail, setShowAnnouncementDetail] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [readAnnouncements, setReadAnnouncements] = useState(new Set());
+
+    const location = useLocation();
+
+    const NAV_ITEMS = [
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'attendance', label: 'Log Hours' },
+        { id: 'leave', label: 'Leave Application' },
+        { id: 'profile', label: 'Profile' },
+        { id: 'settings', label: 'Settings' },
+    ];
+
+    // derive active tab from current pathname
+    const getActiveId = () => {
+        const p = location.pathname;
+        if (p.startsWith('/attendance')) return 'attendance';
+        if (p.startsWith('/leave')) return 'leave';
+        if (p.startsWith('/profile')) return 'profile';
+        if (p.startsWith('/settings')) return 'settings';
+        return 'dashboard';
+    };
+
+    const [enter, setEnter] = useState(false);
+    useEffect(() => {
+        const t = setTimeout(() => setEnter(true), 10);
+        return () => clearTimeout(t);
+    }, [location.pathname]);
+
+    useEffect(() => {
+        const fetchAttendanceData = async () => {
+            if (!token) {
+                // no token -> go back to login
+                navigate('/');
+                return;
+            }
+
+            try {
+                const attendanceResponse = await axios.get('http://localhost:8080/api/attendance/me', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                setIsClockedIn(Boolean(attendanceResponse.data?.isClockedIn));
+            } catch (error) {
+                console.error('Error fetching attendance data:', error);
+            }
+        };
+        fetchAttendanceData();
+    }, [token, navigate]);
+
+    useEffect(() => {
+        const fetchAnnouncements = async () => {
+            try {
+                const response = await axios.get('http://localhost:8080/api/announcements/all?page=0&size=1000');
+                setAnnouncements(response.data.content);
+            } catch (error) {
+                console.error('Error fetching announcements:', error);
+            }
+        };
+        fetchAnnouncements();
+    }, []);
+
+    useEffect(() => {
+        const fetchUnreadCount = async () => {
+            if (!token) return;
+            try {
+                const response = await axios.get('http://localhost:8080/api/announcements/unread/count', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                setUnreadCount(response.data.unreadCount);
+            } catch (error) {
+                if (error.response?.status === 401) {
+                    setUnreadCount(0);
+                    return;
+                }
+                console.error('Error fetching unread count:', error);
+            }
+        };
+        fetchUnreadCount();
+
+        // Poll every 5 seconds for real-time updates
+        const interval = setInterval(fetchUnreadCount, 5000);
+        return () => clearInterval(interval);
+    }, [token]);
+
+    const handleLogoutClick = () => {
+        setShowLogoutConfirm(true);
+    };
+
+    const handleLogoutConfirm = async () => {
+        await logout();
+        navigate('/');
+    };
+
+    const handleLogoutCancel = () => {
+        setShowLogoutConfirm(false);
+    };
+
+    const handleAnnouncementClick = (announcement) => {
+        setSelectedAnnouncement(announcement);
+        setShowAnnouncementDetail(true);
+
+        // Mark as read
+        if (token && !readAnnouncements.has(announcement.id)) {
+            axios.post(`http://localhost:8080/api/announcements/${announcement.id}/read`, {}, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            }).then(() => {
+                setReadAnnouncements(prev => new Set([...prev, announcement.id]));
+                setUnreadCount(Math.max(0, unreadCount - 1));
+            }).catch(error => console.error('Error marking as read:', error));
+        }
+    };
+
+    const handleCloseAnnouncementDetail = () => {
+        setShowAnnouncementDetail(false);
+        setSelectedAnnouncement(null);
+    };
+
+
+    const formatDate = (dateString) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    };
+
+    const handleDashboardClockIn = async () => {
+        if (!token) {
+            navigate('/');
+            return;
+        }
+
+        try {
+            setIsClockingIn(true);
+            await axios.post('http://localhost:8080/api/attendance/clock-in', {}, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            setIsClockedIn(true);
+            navigate('/attendance');
+        } catch (error) {
+            console.error('Error clocking in from dashboard:', error);
+            if (error.response?.status === 400) {
+                setIsClockedIn(true);
+                navigate('/attendance');
+            }
+        } finally {
+            setIsClockingIn(false);
+        }
+    };
+
+
+
+
+    const handleNavClick = (id) => {
+        if (id === 'dashboard') navigate('/dashboard', { replace: true });
+        else if (id === 'attendance') navigate('/attendance', { replace: true });
+        else if (id === 'leave') navigate('/leave', { replace: true });
+        else if (id === 'profile') navigate('/profile', { replace: true });
+        else if (id === 'settings') navigate('/settings', { replace: true });
+    };
+
+    return (
+        <div className="dashboard">
+            {/* Logout Confirmation Modal */}
+            {showLogoutConfirm && (
+                <div className="modal-overlay">
+                    <div className="modal-content logout-modal">
+                        <h3>Confirm Logout</h3>
+                        <p>Are you sure you want to logout?</p>
+                        <div className="modal-buttons">
+                            <button className="btn-cancel" onClick={handleLogoutCancel}>Cancel</button>
+                            <button className="btn-confirm" onClick={handleLogoutConfirm}>Logout</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Announcement Detail Modal */}
+            {showAnnouncementDetail && selectedAnnouncement && (
+                <div className="modal-overlay">
+                    <div className="modal-content announcement-detail-modal">
+                        <div className="announcement-detail-header">
+                            <h3 style={{ margin: 0, marginBottom: '8px' }}>Announcement</h3>
+                            <span className={`announcement-type-badge ${selectedAnnouncement.type?.toLowerCase() || 'info'}`}>
+                                {selectedAnnouncement.type || 'INFO'}
+                            </span>
+                            <span className="announcement-byline">By Admin</span>
+                            <span className="announcement-detail-date">{formatDate(selectedAnnouncement.createdAt)}</span>
+                        </div>
+                        <div className="announcement-detail-content">
+                            <p>{selectedAnnouncement.content}</p>
+                        </div>
+                        <div className="modal-buttons">
+                            <button className="btn-confirm" onClick={handleCloseAnnouncementDetail}>Close</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Sidebar */}
+            <aside className="sidebar">
+                <div className="sidebar__brand">
+                    <span className="logo">WorkForce<br />Portal</span>
+                </div>
+
+                <nav className="nav">
+                    {NAV_ITEMS.map(({ id, label }) => (
+                        <button
+                            key={id}
+                            className={`nav-item ${id === getActiveId() ? 'nav-item--active' : ''}`}
+                            onClick={() => handleNavClick(id)}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </nav>
+
+                <button className="sidebar__logout" onClick={handleLogoutClick}>Logout</button>
+            </aside>
+
+            {/* Main */}
+            <main className={`main ${enter ? 'enter' : ''}`}>
+                {/* Welcome Header Container */}
+                <section className="welcome-container">
+                    <div className="avatar">👤</div>
+                    <div className="welcome-content">
+                        <h1>
+                            Welcome,<br />
+                            <span>{user?.lastName}, {user?.firstName}</span>
+                        </h1>
+                        <button
+                            className="dashboard-clock-in"
+                            onClick={handleDashboardClockIn}
+                            disabled={isClockedIn || isClockingIn}
+                        >
+                            {isClockedIn ? 'Already Clocked In' : isClockingIn ? 'Clocking In...' : 'Clock In'}
+                        </button>
+                    </div>
+                </section>
+
+                {/* Content */}
+                <section className="content-stack">
+                    <div className="content-row announcement-row">
+                        {/* Announcement Board */}
+                        <div className="card announcement">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <h3>Announcement Board</h3>
+                                {unreadCount > 0 && (
+                                    <span className="unread-badge">{unreadCount}</span>
+                                )}
+                            </div>
+                            <div className="card-box">
+                                {announcements.length > 0 ? (
+                                    <ul className="announcements-list">
+                                        {announcements.map((announcement) => (
+                                            <li
+                                                key={announcement.id}
+                                                className={`announcement-item ${announcement.type?.toLowerCase() || 'info'} ${readAnnouncements.has(announcement.id) ? 'read' : 'unread'}`}
+                                                onClick={() => handleAnnouncementClick(announcement)}
+                                                style={{ cursor: 'pointer' }}
+                                            >
+                                                <div className="announcement-preview">
+                                                    <p className="announcement-text">
+                                                        {announcement.content.length > 100
+                                                            ? announcement.content.substring(0, 100) + '...'
+                                                            : announcement.content}
+                                                    </p>
+                                                    <span className="announcement-date">
+                                                        {formatDate(announcement.createdAt)}
+                                                    </span>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p>No announcements available.</p>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="content-row activity-row">
+                        {/* Activity Log */}
+                        <div className="card activity">
+                            <h3>Activity Log</h3>
+                            <div className="card-box">
+                                <ul>
+                                    <li>Wakey Wakey</li>
+                                    <li>It's time for school</li>
+                                    <li>C'mon wake up!</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    );
+};
+
+export default Dashboard;

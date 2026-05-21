@@ -300,11 +300,7 @@ const Dashboard = () => {
                                         ))}
                                     </ul>
                                 ) : (
-                                    <>
-                                        <p>No announcements yet.</p>
-                                        <p>Solomon 4:7</p>
-                                        <p>"You are altogether beautiful, my love; there is no flaw in you</p>
-                                    </>
+                                    <p>No announcements available.</p>
                                 )}
                             </div>
                         </div>

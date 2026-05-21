@@ -11,6 +11,9 @@ const Dashboard = () => {
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [isClockedIn, setIsClockedIn] = useState(false);
     const [isClockingIn, setIsClockingIn] = useState(false);
+    const [announcements, setAnnouncements] = useState([]);
+    const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
+    const [showAnnouncementDetail, setShowAnnouncementDetail] = useState(false);
 
     const location = useLocation();
     // derive active tab from current pathname
@@ -54,6 +57,21 @@ const Dashboard = () => {
         fetchAttendanceData();
     }, [token, navigate]);
 
+    useEffect(() => {
+        const fetchAnnouncements = async () => {
+            try {
+                const response = await axios.get('http://localhost:8080/api/announcements/all');
+                const sortedAnnouncements = response.data.sort((a, b) => {
+                    return new Date(b.createdAt) - new Date(a.createdAt);
+                });
+                setAnnouncements(sortedAnnouncements);
+            } catch (error) {
+                console.error('Error fetching announcements:', error);
+            }
+        };
+        fetchAnnouncements();
+    }, []);
+
     const handleLogoutClick = () => {
         setShowLogoutConfirm(true);
     };
@@ -65,6 +83,33 @@ const Dashboard = () => {
 
     const handleLogoutCancel = () => {
         setShowLogoutConfirm(false);
+    };
+
+    const handleAnnouncementClick = (announcement) => {
+        setSelectedAnnouncement(announcement);
+        setShowAnnouncementDetail(true);
+    };
+
+    const handleCloseAnnouncementDetail = () => {
+        setShowAnnouncementDetail(false);
+        setSelectedAnnouncement(null);
+    };
+
+    const getAdminName = (adminId) => {
+        // This is a placeholder - in a real app, you'd fetch admin details from the server
+        return 'Management';
+    };
+
+    const formatDate = (dateString) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
     };
 
     const handleDashboardClockIn = async () => {
@@ -128,6 +173,24 @@ const NAV_ITEMS = [
                 </div>
             )}
 
+            {/* Announcement Detail Modal */}
+            {showAnnouncementDetail && selectedAnnouncement && (
+                <div className="modal-overlay">
+                    <div className="modal-content announcement-detail-modal">
+                        <h3>Announcement</h3>
+                        <div className="announcement-detail-header">
+                            <span className="announcement-date">{formatDate(selectedAnnouncement.createdAt)}</span>
+                        </div>
+                        <div className="announcement-detail-content">
+                            <p>{selectedAnnouncement.content}</p>
+                        </div>
+                        <div className="modal-buttons">
+                            <button className="btn-confirm" onClick={handleCloseAnnouncementDetail}>Close</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Sidebar */}
             <aside className="sidebar">
                 <div className="sidebar__brand">
@@ -176,9 +239,35 @@ const NAV_ITEMS = [
                         <div className="card announcement">
                             <h3>Announcement Board</h3>
                             <div className="card-box">
-                                <p>No announcements yet.</p>
-                                <p>Solomon 4:7</p>
-                                <p>"You are altogether beautiful, my love; there is no flaw in you</p>
+                                {announcements.length > 0 ? (
+                                    <ul className="announcements-list">
+                                        {announcements.map((announcement) => (
+                                            <li
+                                                key={announcement.id}
+                                                className="announcement-item"
+                                                onClick={() => handleAnnouncementClick(announcement)}
+                                                style={{ cursor: 'pointer' }}
+                                            >
+                                                <div className="announcement-preview">
+                                                    <p className="announcement-text">
+                                                        {announcement.content.length > 100
+                                                            ? announcement.content.substring(0, 100) + '...'
+                                                            : announcement.content}
+                                                    </p>
+                                                    <span className="announcement-date">
+                                                        {formatDate(announcement.createdAt)}
+                                                    </span>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <>
+                                        <p>No announcements yet.</p>
+                                        <p>Solomon 4:7</p>
+                                        <p>"You are altogether beautiful, my love; there is no flaw in you</p>
+                                    </>
+                                )}
                             </div>
                         </div>
                     </div>

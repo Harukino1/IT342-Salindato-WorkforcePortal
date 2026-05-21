@@ -169,9 +169,23 @@
   resize: none;
   background: linear-gradient(180deg, rgba(99,102,241,0.12), rgba(79,70,229,0.08));
   border-radius: 8px;
-  border: none;
+  border: 1px solid rgba(99,102,241,0.3);
   padding: 10px;
   color: #eef2ff;
+  font-family: inherit;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.admin-page .admin-announcement .card-box textarea:focus {
+  outline: none;
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+  background: linear-gradient(180deg, rgba(99,102,241,0.18), rgba(79,70,229,0.12));
+}
+
+.admin-page .admin-announcement .card-box textarea::placeholder {
+  color: rgba(238, 242, 255, 0.5);
 }
 
 .admin-page .admin-announcement .dashboard-clock-in {
@@ -180,6 +194,19 @@
   color: #fff;
   padding: 8px 14px;
   border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-page .admin-announcement .dashboard-clock-in:hover:not(:disabled) {
+  box-shadow: 0 6px 16px rgba(99,102,241,0.4);
+  transform: translateY(-2px);
+}
+
+.admin-page .admin-announcement .dashboard-clock-in:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .admin-page .recent-leave .card-box ul {

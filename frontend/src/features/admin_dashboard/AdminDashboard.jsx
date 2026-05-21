@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { formatDateTime } from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css'; // reuse base dashboard styles
@@ -7,14 +8,62 @@ import './AdminDashboard.css';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, token } = useAuth();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showConfirmAnnouncement, setShowConfirmAnnouncement] = useState(false);
+  const [announcementContent, setAnnouncementContent] = useState('');
+  const [isSubmittingAnnouncement, setIsSubmittingAnnouncement] = useState(false);
+  const [announcementError, setAnnouncementError] = useState('');
+  const [announcementSuccess, setAnnouncementSuccess] = useState('');
   const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1_000);
     return () => clearInterval(timer);
   }, []);
+
+  const handlePostAnnouncementClick = () => {
+    if (!announcementContent.trim()) {
+      setAnnouncementError('Please enter an announcement');
+      return;
+    }
+    setAnnouncementError('');
+    setShowConfirmAnnouncement(true);
+  };
+
+  const handleConfirmAnnouncement = async () => {
+    try {
+      setIsSubmittingAnnouncement(true);
+      setAnnouncementError('');
+
+      await axios.post(
+        'http://localhost:8080/api/announcements/create',
+        { content: announcementContent },
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        }
+      );
+
+      setAnnouncementSuccess('Announcement posted successfully!');
+      setAnnouncementContent('');
+      setShowConfirmAnnouncement(false);
+      setAnnouncementError('');
+      setTimeout(() => {
+        setAnnouncementSuccess('');
+      }, 3000);
+    } catch (error) {
+      setAnnouncementError(error.response?.data?.message || 'Failed to post announcement');
+      setShowConfirmAnnouncement(false);
+    } finally {
+      setIsSubmittingAnnouncement(false);
+    }
+  };
+
+  const handleCancelAnnouncement = () => {
+    setShowConfirmAnnouncement(false);
+  };
 
   const NAV_ITEMS = [
     { id: 'dashboard', label: 'Team Overview' },
@@ -76,6 +125,32 @@ const AdminDashboard = () => {
             <div className="modal-buttons">
               <button className="btn-cancel" onClick={handleLogoutCancel}>Cancel</button>
               <button className="btn-confirm" onClick={handleLogoutConfirm}>Logout</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Announcement Confirmation Modal */}
+      {showConfirmAnnouncement && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h3>Confirm Announcement</h3>
+            <p>Are you sure you want to post this announcement?</p>
+            <div className="modal-buttons">
+              <button
+                className="btn-cancel"
+                onClick={handleCancelAnnouncement}
+                disabled={isSubmittingAnnouncement}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn-confirm"
+                onClick={handleConfirmAnnouncement}
+                disabled={isSubmittingAnnouncement}
+              >
+                {isSubmittingAnnouncement ? 'Posting...' : 'Confirm'}
+              </button>
             </div>
           </div>
         </div>
@@ -147,9 +222,22 @@ const AdminDashboard = () => {
             <div className="card announcement admin-announcement">
               <h3>Announcement</h3>
               <div className="card-box">
-                <textarea readOnly placeholder="No announcements yet." />
+                {announcementSuccess && <p className="success-message" style={{ marginBottom: '12px' }}>{announcementSuccess}</p>}
+                {announcementError && <p className="error-message" style={{ marginBottom: '12px' }}>{announcementError}</p>}
+                <textarea
+                  value={announcementContent}
+                  onChange={(e) => setAnnouncementContent(e.target.value)}
+                  placeholder="Type your announcement here..."
+                  style={{ minHeight: '120px' }}
+                />
                 <div style={{ textAlign: 'center', marginTop: '12px' }}>
-                  <button className="dashboard-clock-in">Announce</button>
+                  <button
+                    className="dashboard-clock-in"
+                    onClick={handlePostAnnouncementClick}
+                    disabled={isSubmittingAnnouncement || !announcementContent.trim()}
+                  >
+                    {isSubmittingAnnouncement ? 'Posting...' : 'Post'}
+                  </button>
                 </div>
               </div>
             </div>

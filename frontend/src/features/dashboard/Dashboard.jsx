@@ -13,8 +13,6 @@ const Dashboard = () => {
     const [announcements, setAnnouncements] = useState([]);
     const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
     const [showAnnouncementDetail, setShowAnnouncementDetail] = useState(false);
-    const [currentPage, setCurrentPage] = useState(0);
-    const [totalPages, setTotalPages] = useState(0);
     const [unreadCount, setUnreadCount] = useState(0);
     const [readAnnouncements, setReadAnnouncements] = useState(new Set());
 
@@ -90,6 +88,10 @@ const Dashboard = () => {
                 });
                 setUnreadCount(response.data.unreadCount);
             } catch (error) {
+                if (error.response?.status === 401) {
+                    setUnreadCount(0);
+                    return;
+                }
                 console.error('Error fetching unread count:', error);
             }
         };

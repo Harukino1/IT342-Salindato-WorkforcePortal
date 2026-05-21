@@ -125,7 +125,7 @@ public class AnnouncementService {
 
     public long getUnreadCount(String token) {
         User user = authService.getCurrentUser(token);
-        return announcementRepository.countUnreadByUserId(user.getId());
+        return announcementRepository.findUnreadByUserId(user.getId()).size();
     }
 
     public List<Announcement> getUnreadAnnouncements(String token) {

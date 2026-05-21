@@ -342,23 +342,29 @@
 }
 
 .modal-content {
-  background: white;
+  background: #1a1a1a;
+  color: #e5e7eb;
   padding: 2rem;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  border: 1px solid #2a2a2a;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
   max-width: 400px;
   width: 90%;
   text-align: center;
 }
 
+.modal-content * {
+  color: #e5e7eb;
+}
+
 .modal-content h3 {
   margin: 0 0 1rem 0;
-  color: #333;
+  color: #e5e7eb;
 }
 
 .modal-content p {
   margin: 0 0 1.5rem 0;
-  color: #666;
+  color: #9ca3af;
 }
 
 .modal-buttons {
@@ -378,12 +384,12 @@
 }
 
 .btn-cancel {
-  background: #e0e0e0;
-  color: #333;
+  background: #2a2a2a;
+  color: #e5e7eb;
 }
 
 .btn-cancel:hover {
-  background: #d0d0d0;
+  background: #3a3a3a;
 }
 
 .btn-confirm {

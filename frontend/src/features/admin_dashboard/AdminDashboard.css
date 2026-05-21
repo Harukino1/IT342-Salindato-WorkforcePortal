@@ -233,6 +233,10 @@
   color: #e5e7eb;
 }
 
+.announcement-history-modal * {
+  color: #e5e7eb;
+}
+
 .announcement-history-modal h3 {
   color: #e5e7eb;
 }
@@ -389,6 +393,10 @@
 .announcement-modal {
   max-width: 500px;
   background: #1a1a1a !important;
+  color: #e5e7eb;
+}
+
+.announcement-modal * {
   color: #e5e7eb;
 }
 

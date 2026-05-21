@@ -54,7 +54,10 @@ const AdminDashboard = () => {
         setAnnouncementSuccess('');
       }, 3000);
     } catch (error) {
-      setAnnouncementError(error.response?.data?.message || 'Failed to post announcement');
+      const errorMessage = error instanceof Error
+        ? error.message
+        : error?.response?.data?.message || 'Failed to post announcement';
+      setAnnouncementError(errorMessage);
       setShowConfirmAnnouncement(false);
     } finally {
       setIsSubmittingAnnouncement(false);

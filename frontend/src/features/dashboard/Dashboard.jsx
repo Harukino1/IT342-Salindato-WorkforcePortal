@@ -7,7 +7,6 @@ import './Dashboard.css';
 const Dashboard = () => {
     const navigate = useNavigate();
     const { user, token, logout } = useAuth();
-    const [loading, setLoading] = useState(true);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [isClockedIn, setIsClockedIn] = useState(false);
     const [isClockingIn, setIsClockingIn] = useState(false);
@@ -16,6 +15,15 @@ const Dashboard = () => {
     const [showAnnouncementDetail, setShowAnnouncementDetail] = useState(false);
 
     const location = useLocation();
+
+    const NAV_ITEMS = [
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'attendance', label: 'Log Hours' },
+        { id: 'leave', label: 'Leave Application' },
+        { id: 'profile', label: 'Profile' },
+        { id: 'settings', label: 'Settings' },
+    ];
+
     // derive active tab from current pathname
     const getActiveId = () => {
         const p = location.pathname;
@@ -35,9 +43,8 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchAttendanceData = async () => {
             if (!token) {
-                // no token -> go back to login and stop the loading state so the page doesn't hang
+                // no token -> go back to login
                 navigate('/');
-                setLoading(false);
                 return;
             }
 
@@ -50,8 +57,6 @@ const Dashboard = () => {
                 setIsClockedIn(Boolean(attendanceResponse.data?.isClockedIn));
             } catch (error) {
                 console.error('Error fetching attendance data:', error);
-            } finally {
-                setLoading(false);
             }
         };
         fetchAttendanceData();
@@ -95,10 +100,6 @@ const Dashboard = () => {
         setSelectedAnnouncement(null);
     };
 
-    const getAdminName = (adminId) => {
-        // This is a placeholder - in a real app, you'd fetch admin details from the server
-        return 'Management';
-    };
 
     const formatDate = (dateString) => {
         if (!dateString) return '';
@@ -139,14 +140,6 @@ const Dashboard = () => {
     };
 
 
-
-const NAV_ITEMS = [
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'attendance', label: 'Log Hours' },
-    { id: 'leave', label: 'Leave Application' },
-    { id: 'profile', label: 'Profile' },
-    { id: 'settings', label: 'Settings' },
-];
 
 
     const handleNavClick = (id) => {

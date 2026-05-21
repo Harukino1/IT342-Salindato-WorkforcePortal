@@ -1,0 +1,212 @@
+.admin-page .admin-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+/* Fade-in animation for main content when switching tabs */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.admin-page .main.enter {
+  animation: fadeIn 0.35s ease both;
+}
+
+.admin-page .admin-page-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.admin-page .admin-header-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-page .admin-header-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #6366f1, #4f46e5);
+  color: #ffffff;
+  border: 1px solid rgba(165, 180, 252, 0.7);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+}
+
+.admin-page .admin-page-datetime {
+  font-size: 14px;
+  color: #818cf8;
+}
+
+.admin-page .admin-profile-card {
+  padding: 12px 18px;
+  border-radius: 12px;
+}
+
+.admin-page .welcome-container {
+  align-items: center;
+  padding: 18px;
+  min-height: 120px;
+}
+
+.admin-page .welcome-content h1 {
+  font-size: 20px;
+  color: #e5e7eb;
+  margin: 0;
+}
+
+.admin-page .welcome-content span {
+  font-weight: 700;
+  color: #818cf8;
+}
+
+.admin-page .admin-badge {
+  display: inline-block;
+  margin-top: 8px;
+  background: rgba(99,102,241,0.12);
+  color: #a5b4fc;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.admin-page .admin-stats-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.admin-page .dashboard {
+  overflow-x: hidden;
+}
+
+.admin-page .main {
+  padding: 18px !important;
+}
+
+.admin-page .stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+  align-items: start;
+}
+
+.admin-page .stat-card {
+  background: linear-gradient(180deg, rgba(99,102,241,0.14), rgba(79,70,229,0.06));
+  border: 1px solid rgba(99,102,241,0.12);
+  border-radius: 10px;
+  padding: 10px 12px;
+  height: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.admin-page .stat-title {
+  font-size: 13px;
+  color: #c7d2fe;
+  margin-bottom: 6px;
+  text-align: left;
+}
+
+.admin-page .stat-value {
+  font-size: 16px;
+  color: #eef2ff;
+  font-weight: 800;
+  text-align: left;
+}
+
+.admin-page .bottom-row {
+  display: grid;
+  grid-template-columns: 65% 35%;
+  gap: 16px;
+  margin-top: 12px;
+  align-items: start;
+}
+
+.admin-page .admin-announcement {
+  min-height: 220px;
+}
+
+.admin-page .recent-leave {
+  min-height: 220px;
+}
+
+.admin-page .card {
+  background: #0f0f0f;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #1f2933;
+}
+
+.admin-page .card h3 {
+  color: #e5e7eb;
+  margin-bottom: 10px;
+}
+
+.admin-page .card-box {
+  background: rgba(255,255,255,0.02);
+  border-radius: 8px;
+  padding: 12px;
+  color: #e5e7eb;
+}
+
+.admin-page .admin-announcement .card-box textarea {
+  width: 100%;
+  height: 120px;
+  resize: none;
+  background: linear-gradient(180deg, rgba(99,102,241,0.12), rgba(79,70,229,0.08));
+  border-radius: 8px;
+  border: none;
+  padding: 10px;
+  color: #eef2ff;
+}
+
+.admin-page .admin-announcement .dashboard-clock-in {
+  margin-top: 12px;
+  background: linear-gradient(135deg,#6366f1,#4f46e5);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.admin-page .recent-leave .card-box ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-page .recent-leave .card-box li {
+  background: linear-gradient(180deg, rgba(99,102,241,0.12), rgba(79,70,229,0.08));
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  color: #eef2ff;
+  border: 1px solid rgba(99,102,241,0.08);
+}
+@media (max-width: 900px) {
+  .admin-page .admin-page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-page .stats-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .admin-page .bottom-row {
+    grid-template-columns: 1fr;
+  }
+}

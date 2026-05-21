@@ -407,19 +407,9 @@ const AdminDashboard = () => {
                 <div style={{ marginBottom: '12px' }}>
                   <label style={{ display: 'block', color: '#e5e7eb', fontSize: '12px', marginBottom: '6px', fontWeight: '500' }}>Type</label>
                   <select
+                    className="announcement-type-select"
                     value={announcementType}
                     onChange={(e) => setAnnouncementType(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '8px 10px',
-                      background: 'linear-gradient(180deg, rgba(99,102,241,0.12), rgba(79,70,229,0.08))',
-                      border: '1px solid rgba(99,102,241,0.3)',
-                      borderRadius: '6px',
-                      color: '#eef2ff',
-                      fontFamily: 'inherit',
-                      fontSize: '14px',
-                      cursor: 'pointer'
-                    }}
                   >
                     <option value="INFO">Info</option>
                     <option value="WARNING">Warning</option>

@@ -404,10 +404,6 @@
   color: #e5e7eb !important;
 }
 
-.announcement-modal * {
-  color: #e5e7eb;
-}
-
 .announcement-modal h3 {
   color: #e5e7eb;
 }
@@ -417,3 +413,46 @@
   border: 1px solid rgba(99,102,241,0.3) !important;
   color: #eef2ff !important;
 }
+
+.announcement-type-select {
+  width: 100%;
+  padding: 8px 10px;
+  background: linear-gradient(180deg, rgba(99,102,241,0.12), rgba(79,70,229,0.08));
+  border: 1px solid rgba(99,102,241,0.3);
+  border-radius: 6px;
+  color: #eef2ff;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  color-scheme: dark;
+  outline: none;
+}
+
+.announcement-type-select:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.15);
+}
+
+.announcement-type-select option {
+  background: #1a1a1a;
+  color: #eef2ff;
+}
+
+.announcement-modal .btn-cancel {
+  background: #2a2a2a !important;
+  color: #e5e7eb !important;
+}
+
+.announcement-modal .btn-cancel:hover {
+  background: #3a3a3a !important;
+}
+
+.announcement-modal .btn-confirm {
+  background: #4f46e5 !important;
+  color: #ffffff !important;
+}
+
+.announcement-modal .btn-confirm:hover {
+  background: #4338ca !important;
+}
+

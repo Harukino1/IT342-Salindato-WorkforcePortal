@@ -4,6 +4,51 @@ import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
 import './Dashboard.css';
 
+const ACTIVITY_LABELS = {
+    CLOCK_IN: 'Clock In',
+    BREAK_START: 'Break',
+    BREAK_END: 'Break Off',
+    CLOCK_OUT: 'Clock Out',
+};
+
+const sameLocalDay = (left, right) => {
+    if (!(left instanceof Date) || !(right instanceof Date)) return false;
+    return left.getFullYear() === right.getFullYear()
+        && left.getMonth() === right.getMonth()
+        && left.getDate() === right.getDate();
+};
+
+const buildActivityEntriesFromRecord = (record) => {
+    if (!record) return [];
+
+    const entries = [];
+    const clockIn = record.clockIn ? new Date(record.clockIn) : null;
+    const clockOut = record.clockOut ? new Date(record.clockOut) : null;
+    const breakStartedAt = record.breakStartedAt ? new Date(record.breakStartedAt) : null;
+
+    if (clockIn && !Number.isNaN(clockIn.getTime())) {
+        entries.push({ id: `${record.id}-clock-in`, type: 'CLOCK_IN', timestamp: clockIn.toISOString() });
+    }
+
+    if (breakStartedAt && !Number.isNaN(breakStartedAt.getTime())) {
+        entries.push({ id: `${record.id}-break-start`, type: 'BREAK_START', timestamp: breakStartedAt.toISOString() });
+    }
+
+    if (clockOut && !Number.isNaN(clockOut.getTime())) {
+        const breakDurationSeconds = Number(record.breakDuration || 0);
+        if (breakDurationSeconds > 0) {
+            const breakEndAt = new Date(clockOut.getTime() - (breakDurationSeconds * 1000));
+            if (!Number.isNaN(breakEndAt.getTime())) {
+                entries.push({ id: `${record.id}-break-end`, type: 'BREAK_END', timestamp: breakEndAt.toISOString() });
+            }
+        }
+
+        entries.push({ id: `${record.id}-clock-out`, type: 'CLOCK_OUT', timestamp: clockOut.toISOString() });
+    }
+
+    return entries.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+};
+
 const Dashboard = () => {
     const navigate = useNavigate();
     const { user, token, logout } = useAuth();
@@ -15,6 +60,7 @@ const Dashboard = () => {
     const [showAnnouncementDetail, setShowAnnouncementDetail] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
     const [readAnnouncements, setReadAnnouncements] = useState(new Set());
+    const [activityEntries, setActivityEntries] = useState([]);
 
     const location = useLocation();
 
@@ -56,7 +102,15 @@ const Dashboard = () => {
                         'Authorization': `Bearer ${token}`
                     }
                 });
+                const records = Array.isArray(attendanceResponse.data?.records) ? attendanceResponse.data.records : [];
+                const today = new Date();
+                const todayRecord = records.find((record) => {
+                    const clockIn = record?.clockIn ? new Date(record.clockIn) : null;
+                    return clockIn && !Number.isNaN(clockIn.getTime()) && sameLocalDay(clockIn, today);
+                }) || null;
+
                 setIsClockedIn(Boolean(attendanceResponse.data?.isClockedIn));
+                setActivityEntries(buildActivityEntriesFromRecord(todayRecord));
             } catch (error) {
                 console.error('Error fetching attendance data:', error);
             }
@@ -311,11 +365,24 @@ const Dashboard = () => {
                         <div className="card activity">
                             <h3>Activity Log</h3>
                             <div className="card-box">
-                                <ul>
-                                    <li>Wakey Wakey</li>
-                                    <li>It's time for school</li>
-                                    <li>C'mon wake up!</li>
-                                </ul>
+                                {activityEntries.length > 0 ? (
+                                    <ul className="activity-log-list">
+                                        {activityEntries.map((entry) => (
+                                            <li key={entry.id} className={`activity-log-item activity-log-item--${entry.type.toLowerCase()}`}>
+                                                <div className="activity-log-item__header">
+                                                    <span className={`activity-log-label-chip activity-log-label-chip--${entry.type.toLowerCase()}`}>
+                                                        {ACTIVITY_LABELS[entry.type] || entry.type}
+                                                    </span>
+                                                    <span className="activity-log-time">
+                                                        {formatDate(entry.timestamp)}
+                                                    </span>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="activity-empty">No attendance activity logged yet.</p>
+                                )}
                             </div>
                         </div>
                     </div>

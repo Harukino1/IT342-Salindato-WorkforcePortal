@@ -13,6 +13,10 @@ const Dashboard = () => {
     const [announcements, setAnnouncements] = useState([]);
     const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
     const [showAnnouncementDetail, setShowAnnouncementDetail] = useState(false);
+    const [currentPage, setCurrentPage] = useState(0);
+    const [totalPages, setTotalPages] = useState(0);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [readAnnouncements, setReadAnnouncements] = useState(new Set());
 
     const location = useLocation();
 
@@ -65,17 +69,36 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchAnnouncements = async () => {
             try {
-                const response = await axios.get('http://localhost:8080/api/announcements/all');
-                const sortedAnnouncements = response.data.sort((a, b) => {
-                    return new Date(b.createdAt) - new Date(a.createdAt);
-                });
-                setAnnouncements(sortedAnnouncements);
+                const response = await axios.get(`http://localhost:8080/api/announcements/all?page=${currentPage}&size=5`);
+                setAnnouncements(response.data.content);
+                setTotalPages(response.data.totalPages);
             } catch (error) {
                 console.error('Error fetching announcements:', error);
             }
         };
         fetchAnnouncements();
-    }, []);
+    }, [currentPage]);
+
+    useEffect(() => {
+        const fetchUnreadCount = async () => {
+            if (!token) return;
+            try {
+                const response = await axios.get('http://localhost:8080/api/announcements/unread/count', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                setUnreadCount(response.data.unreadCount);
+            } catch (error) {
+                console.error('Error fetching unread count:', error);
+            }
+        };
+        fetchUnreadCount();
+
+        // Poll every 5 seconds for real-time updates
+        const interval = setInterval(fetchUnreadCount, 5000);
+        return () => clearInterval(interval);
+    }, [token]);
 
     const handleLogoutClick = () => {
         setShowLogoutConfirm(true);
@@ -93,6 +116,18 @@ const Dashboard = () => {
     const handleAnnouncementClick = (announcement) => {
         setSelectedAnnouncement(announcement);
         setShowAnnouncementDetail(true);
+
+        // Mark as read
+        if (token && !readAnnouncements.has(announcement.id)) {
+            axios.post(`http://localhost:8080/api/announcements/${announcement.id}/read`, {}, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            }).then(() => {
+                setReadAnnouncements(prev => new Set([...prev, announcement.id]));
+                setUnreadCount(Math.max(0, unreadCount - 1));
+            }).catch(error => console.error('Error marking as read:', error));
+        }
     };
 
     const handleCloseAnnouncementDetail = () => {
@@ -170,9 +205,13 @@ const Dashboard = () => {
             {showAnnouncementDetail && selectedAnnouncement && (
                 <div className="modal-overlay">
                     <div className="modal-content announcement-detail-modal">
-                        <h3>Announcement</h3>
                         <div className="announcement-detail-header">
-                            <span className="announcement-date">{formatDate(selectedAnnouncement.createdAt)}</span>
+                            <h3 style={{ margin: 0, marginBottom: '8px' }}>Announcement</h3>
+                            <span className={`announcement-type-badge ${selectedAnnouncement.type?.toLowerCase() || 'info'}`}>
+                                {selectedAnnouncement.type || 'INFO'}
+                            </span>
+                            <span className="announcement-byline">By Admin</span>
+                            <span className="announcement-detail-date">{formatDate(selectedAnnouncement.createdAt)}</span>
                         </div>
                         <div className="announcement-detail-content">
                             <p>{selectedAnnouncement.content}</p>
@@ -230,14 +269,19 @@ const Dashboard = () => {
                     <div className="content-row announcement-row">
                         {/* Announcement Board */}
                         <div className="card announcement">
-                            <h3>Announcement Board</h3>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <h3>Announcement Board</h3>
+                                {unreadCount > 0 && (
+                                    <span className="unread-badge">{unreadCount}</span>
+                                )}
+                            </div>
                             <div className="card-box">
                                 {announcements.length > 0 ? (
                                     <ul className="announcements-list">
                                         {announcements.map((announcement) => (
                                             <li
                                                 key={announcement.id}
-                                                className="announcement-item"
+                                                className={`announcement-item ${announcement.type?.toLowerCase() || 'info'} ${readAnnouncements.has(announcement.id) ? 'read' : 'unread'}`}
                                                 onClick={() => handleAnnouncementClick(announcement)}
                                                 style={{ cursor: 'pointer' }}
                                             >

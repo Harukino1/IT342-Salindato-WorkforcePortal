@@ -11,16 +11,108 @@ const AdminDashboard = () => {
   const { user, logout, token } = useAuth();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showConfirmAnnouncement, setShowConfirmAnnouncement] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [announcementContent, setAnnouncementContent] = useState('');
+  const [announcementType, setAnnouncementType] = useState('INFO');
   const [isSubmittingAnnouncement, setIsSubmittingAnnouncement] = useState(false);
   const [announcementError, setAnnouncementError] = useState('');
   const [announcementSuccess, setAnnouncementSuccess] = useState('');
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [myAnnouncements, setMyAnnouncements] = useState([]);
+  const [editingAnnouncement, setEditingAnnouncement] = useState(null);
+  const [editContent, setEditContent] = useState('');
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1_000);
     return () => clearInterval(timer);
   }, []);
+
+  const fetchMyAnnouncements = async () => {
+    try {
+      const response = await axios.get('http://localhost:8080/api/announcements/my-announcements', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      setMyAnnouncements(response.data);
+    } catch (error) {
+      console.error('Error fetching announcements:', error);
+    }
+  };
+
+  const handleHistoryClick = () => {
+    setShowHistory(true);
+    fetchMyAnnouncements();
+  };
+
+  const handleEditClick = (announcement) => {
+    setEditingAnnouncement(announcement);
+    setEditContent(announcement.content);
+    setShowEditModal(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editContent.trim()) {
+      setAnnouncementError('Content cannot be empty');
+      return;
+    }
+
+    try {
+      setIsSubmittingAnnouncement(true);
+      await axios.put(
+        `http://localhost:8080/api/announcements/${editingAnnouncement.id}`,
+        { content: editContent },
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        }
+      );
+
+      setAnnouncementSuccess('Announcement updated successfully!');
+      setShowEditModal(false);
+      setEditingAnnouncement(null);
+      setEditContent('');
+      setTimeout(() => {
+        setAnnouncementSuccess('');
+        fetchMyAnnouncements();
+      }, 1500);
+    } catch (error) {
+      const errorMessage = error instanceof Error
+        ? error.message
+        : error?.response?.data?.message || 'Failed to update announcement';
+      setAnnouncementError(errorMessage);
+    } finally {
+      setIsSubmittingAnnouncement(false);
+    }
+  };
+
+  const handleDeleteClick = async (announcementId) => {
+    if (window.confirm('Are you sure you want to delete this announcement?')) {
+      try {
+        await axios.delete(
+          `http://localhost:8080/api/announcements/${announcementId}`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          }
+        );
+
+        setAnnouncementSuccess('Announcement deleted successfully!');
+        setTimeout(() => {
+          setAnnouncementSuccess('');
+          fetchMyAnnouncements();
+        }, 1500);
+      } catch (error) {
+        const errorMessage = error instanceof Error
+          ? error.message
+          : error?.response?.data?.message || 'Failed to delete announcement';
+        setAnnouncementError(errorMessage);
+      }
+    }
+  };
 
   const handlePostAnnouncementClick = () => {
     if (!announcementContent.trim()) {
@@ -38,7 +130,7 @@ const AdminDashboard = () => {
 
       await axios.post(
         'http://localhost:8080/api/announcements/create',
-        { content: announcementContent },
+        { content: announcementContent, type: announcementType },
         {
           headers: {
             'Authorization': `Bearer ${token}`
@@ -48,6 +140,7 @@ const AdminDashboard = () => {
 
       setAnnouncementSuccess('Announcement posted successfully!');
       setAnnouncementContent('');
+      setAnnouncementType('INFO');
       setShowConfirmAnnouncement(false);
       setAnnouncementError('');
       setTimeout(() => {
@@ -159,6 +252,89 @@ const AdminDashboard = () => {
         </div>
       )}
 
+      {/* History Modal */}
+      {showHistory && (
+        <div className="modal-overlay">
+          <div className="modal-content announcement-history-modal">
+            <h3>Announcement History</h3>
+            {announcementSuccess && <p className="success-message">{announcementSuccess}</p>}
+            {announcementError && <p className="error-message">{announcementError}</p>}
+            <div className="history-list">
+              {myAnnouncements.length > 0 ? (
+                myAnnouncements.map(announcement => (
+                  <div key={announcement.id} className={`history-item ${announcement.type?.toLowerCase() || 'info'}`}>
+                    <div className="history-content">
+                      <span className={`history-type-badge ${announcement.type?.toLowerCase() || 'info'}`}>
+                        {announcement.type || 'INFO'}
+                      </span>
+                      <p className="history-text">{announcement.content}</p>
+                      <span className="history-date">{new Date(announcement.createdAt).toLocaleString()}</span>
+                    </div>
+                    <div className="history-actions">
+                      <button
+                        className="btn-edit"
+                        onClick={() => handleEditClick(announcement)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="btn-delete"
+                        onClick={() => handleDeleteClick(announcement.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p style={{ color: '#9ca3af' }}>No announcements yet</p>
+              )}
+            </div>
+            <div className="modal-buttons">
+              <button className="btn-confirm" onClick={() => setShowHistory(false)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Announcement Modal */}
+      {showEditModal && editingAnnouncement && (
+        <div className="modal-overlay">
+          <div className="modal-content announcement-modal">
+            <h3>Edit Announcement</h3>
+            {announcementError && <p className="error-message">{announcementError}</p>}
+            <textarea
+              value={editContent}
+              onChange={(e) => setEditContent(e.target.value)}
+              placeholder="Edit your announcement..."
+              rows="6"
+              disabled={isSubmittingAnnouncement}
+            />
+            <div className="modal-buttons">
+              <button
+                className="btn-cancel"
+                onClick={() => {
+                  setShowEditModal(false);
+                  setEditingAnnouncement(null);
+                  setEditContent('');
+                  setAnnouncementError('');
+                }}
+                disabled={isSubmittingAnnouncement}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn-confirm"
+                onClick={handleSaveEdit}
+                disabled={isSubmittingAnnouncement}
+              >
+                {isSubmittingAnnouncement ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <aside className="sidebar">
         <div className="sidebar__brand">
           <span className="logo">WorkForce<br />Portal</span>
@@ -227,19 +403,50 @@ const AdminDashboard = () => {
               <div className="card-box">
                 {announcementSuccess && <p className="success-message" style={{ marginBottom: '12px' }}>{announcementSuccess}</p>}
                 {announcementError && <p className="error-message" style={{ marginBottom: '12px' }}>{announcementError}</p>}
+
+                <div style={{ marginBottom: '12px' }}>
+                  <label style={{ display: 'block', color: '#e5e7eb', fontSize: '12px', marginBottom: '6px', fontWeight: '500' }}>Type</label>
+                  <select
+                    value={announcementType}
+                    onChange={(e) => setAnnouncementType(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px 10px',
+                      background: 'linear-gradient(180deg, rgba(99,102,241,0.12), rgba(79,70,229,0.08))',
+                      border: '1px solid rgba(99,102,241,0.3)',
+                      borderRadius: '6px',
+                      color: '#eef2ff',
+                      fontFamily: 'inherit',
+                      fontSize: '14px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <option value="INFO">Info</option>
+                    <option value="WARNING">Warning</option>
+                    <option value="CRITICAL">Critical</option>
+                  </select>
+                </div>
+
                 <textarea
                   value={announcementContent}
                   onChange={(e) => setAnnouncementContent(e.target.value)}
                   placeholder="Type your announcement here..."
                   style={{ minHeight: '120px' }}
                 />
-                <div style={{ textAlign: 'center', marginTop: '12px' }}>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '12px' }}>
                   <button
                     className="dashboard-clock-in"
                     onClick={handlePostAnnouncementClick}
                     disabled={isSubmittingAnnouncement || !announcementContent.trim()}
                   >
                     {isSubmittingAnnouncement ? 'Posting...' : 'Post'}
+                  </button>
+                  <button
+                    className="dashboard-clock-in"
+                    onClick={handleHistoryClick}
+                    style={{ background: '#8b5cf6' }}
+                  >
+                    History
                   </button>
                 </div>
               </div>

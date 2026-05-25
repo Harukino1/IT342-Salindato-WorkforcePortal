@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../../shared/hooks/useAuth';
 import "./Attendance.css";
 import {
     formatDateTime,
@@ -23,8 +24,8 @@ import {
 // ── Static data ────────────────────────────────────────────────────────────
 const NAV_ITEMS = [
     { id: "dashboard",  label: "Dashboard" },
-    { id: "attendance", label: "Attendance" },
-    { id: "leave",      label: "Leave" },
+    { id: "attendance", label: "Log Hours" },
+    { id: "leave",      label: "Leave Application" },
     { id: "profile",    label: "Profile" },
     { id: "settings",   label: "Settings" },
 ];
@@ -104,6 +105,7 @@ const calculateMonthlyOverview = (records) => {
 // ── Component ──────────────────────────────────────────────────────────────
 export default function Attendance() {
     const navigate = useNavigate();
+    const { token, logout } = useAuth();
     const [activeNav, setActiveNav]     = useState("attendance");
     const [currentTime, setCurrentTime] = useState(new Date());
     const [isClockedIn, setIsClockedIn] = useState(false);
@@ -122,8 +124,6 @@ export default function Attendance() {
     const todayKey = new Date().toISOString().slice(0, 10);
 
     const fetchAttendance = useCallback(async () => {
-        const token = localStorage.getItem('token');
-
         if (!token) {
             navigate('/');
             return;
@@ -163,11 +163,10 @@ export default function Attendance() {
             setMonthlyOverview(overview);
         } catch (error) {
             console.error('Error fetching attendance:', error);
-            localStorage.removeItem('token');
             navigate('/');
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [navigate, todayKey]);
+    }, [navigate, token, todayKey]);
 
     // Live clock — updates every second for HH/MM/SS working hours display
     useEffect(() => {
@@ -181,16 +180,11 @@ export default function Attendance() {
 
     const handleNavClick = (id) => {
         setActiveNav(id);
-        if (id === 'dashboard') {
-            navigate('/dashboard', { replace: true });
-        } else if (id === 'attendance') {
-            // Stay on the same page, do nothing
-        } else if (id === 'leave') {
-            navigate('/leave', { replace: true });
-        } else {
-            // For other nav items, you can add navigation here
-            // navigate(`/${id}`);
-        }
+        if (id === 'dashboard') navigate('/dashboard', { replace: true });
+        else if (id === 'attendance') {/* stay */}
+        else if (id === 'leave') navigate('/leave', { replace: true });
+        else if (id === 'profile') navigate('/profile', { replace: true });
+        else if (id === 'settings') navigate('/settings', { replace: true });
     };
 
     const handleLogoutClick = () => {
@@ -198,20 +192,8 @@ export default function Attendance() {
     };
 
     const handleLogoutConfirm = async () => {
-        const token = localStorage.getItem('token');
-
-        try {
-            await axios.post('http://localhost:8080/api/auth/logout', {}, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-        } catch (error) {
-            console.error('Error during logout:', error);
-        } finally {
-            localStorage.removeItem('token');
-            navigate('/');
-        }
+        await logout();
+        navigate('/');
     };
 
     const handleLogoutCancel = () => {
@@ -219,7 +201,6 @@ export default function Attendance() {
     };
 
     const handleClockIn = async () => {
-        const token = localStorage.getItem('token');
         if (!token) {
             navigate('/');
             return;
@@ -242,7 +223,6 @@ export default function Attendance() {
     };
 
     const handleClockOut = async () => {
-        const token = localStorage.getItem('token');
         if (!token) {
             navigate('/');
             return;
@@ -313,7 +293,7 @@ export default function Attendance() {
         <div className="shell attendance-page">
             {showLogoutConfirm && (
                 <div className="modal-overlay">
-                    <div className="modal-content">
+                    <div className="modal-content logout-modal">
                         <h3>Confirm Logout</h3>
                         <p>Are you sure you want to logout?</p>
                         <div className="modal-buttons">
@@ -343,19 +323,17 @@ export default function Attendance() {
                     <span className="logo">WorkForce<br />Portal</span>
                 </div>
 
-                <div className="nav">
+                <nav className="nav">
                     {NAV_ITEMS.map(({ id, label }) => (
-                        <div
+                        <button
                             key={id}
-                            className={`nav-item ${activeNav === id ? "nav-item--active" : ""}`}
+                            className={`nav-item ${activeNav === id ? 'nav-item--active' : ''}`}
                             onClick={() => handleNavClick(id)}
-                            role="button"
-                            aria-current={activeNav === id ? "page" : undefined}
                         >
                             {label}
-                        </div>
+                        </button>
                     ))}
-                </div>
+                </nav>
 
                 <div className="sidebar__spacer" />
 
@@ -371,13 +349,13 @@ export default function Attendance() {
                     <div className="topbar__dot topbar__dot--red" />
                     <div className="topbar__dot topbar__dot--amber" />
                     <div className="topbar__dot topbar__dot--green" />
-                    <span className="topbar__title">Attendance</span>
+                    <span className="topbar__title">Log Hours</span>
                 </div>
 
                 <div className="content">
                     {/* Page Header */}
                     <div className="page-header">
-                        <h1 className="page-title">Attendance</h1>
+                        <h1 className="page-title">Log Hours</h1>
                         <span className="page-datetime">{formatDateTime(currentTime)}</span>
                     </div>
 

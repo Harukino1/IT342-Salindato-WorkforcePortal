@@ -1,10 +1,21 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../../shared/hooks/useAuth';
 
 import './Login.css';
 
 const Login = () => {
+  const normalizeRole = (role) => {
+	if (!role) return null;
+
+	const value = String(role).trim().toLowerCase();
+	if (value === 'admin' || value === 'manager') return value;
+	if (value === 'member' || value === 'user') return 'member';
+
+	return value;
+  };
+
   const [formData, setFormData] = useState({
 	email: '',
 	password: '',
@@ -16,6 +27,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleChange = (e) => {
 	const { name, value, type, checked } = e.target;
@@ -50,25 +62,30 @@ const Login = () => {
 	  });
 
 	  if (response.status === 200) {
-		const { token, userId, email, firstname, lastName, role } = response.data;
+		const { token, userId, email, firstName, lastName, role } = response.data;
+		const normalizedRole = normalizeRole(role);
 
-		localStorage.setItem('token', token);
-		localStorage.setItem('user', JSON.stringify({
-		  userId,
+		// Call login from AuthContext
+		await login(token, {
+		  id: userId,
 		  email,
-		  firstname,
+		  firstName,
 		  lastName,
-		  role
-		}));
+		  role: normalizedRole
+		});
 
 		if(formData.rememberMe) {
 		  localStorage.setItem('rememberMe', 'true');
 		}else{
-		  sessionStorage.setItem('token', token);
 		  localStorage.removeItem('rememberMe');
 		}
 
-		navigate('/dashboard');
+		// Route based on role
+		if (normalizedRole === 'admin' || normalizedRole === 'manager') {
+		  navigate('/admin-dashboard', { replace: true });
+		} else {
+		  navigate('/dashboard', { replace: true });
+		}
 	  }
 	} catch (err) {
 	  console.error('Login error:', err);
@@ -159,9 +176,9 @@ const Login = () => {
 			  <label>Remember me</label>
 			</div>
 
-			<a href="#forgot-password" className="forgot-password">
+			<button type="button" className="forgot-password">
 			  Forgot password?
-			</a>
+			</button>
 		  </div>
 
 		  <button type="submit" className="login-button">

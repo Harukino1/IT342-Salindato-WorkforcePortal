@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -15,10 +16,19 @@ import org.springframework.web.bind.annotation.RestController;
 
 import edu.cit.salindato.workforceportal.features.auth.dto.AuthRequestDTO;
 import edu.cit.salindato.workforceportal.features.auth.dto.AuthResponseDTO;
+import edu.cit.salindato.workforceportal.features.auth.dto.ChangePasswordRequestDTO;
 import edu.cit.salindato.workforceportal.features.auth.dto.UserRegistrationDTO;
 import edu.cit.salindato.workforceportal.features.auth.model.User;
 import edu.cit.salindato.workforceportal.features.auth.service.AuthService;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
+import java.io.File;
+import java.io.IOException;
+import java.util.UUID;
 
+@CrossOrigin(origins = "http://localhost:5173")
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -79,6 +89,33 @@ public class AuthController {
         }
     }
 
+    @PostMapping("/change-password")
+    public ResponseEntity<?> changePassword(
+            @RequestHeader("Authorization") String token,
+            @RequestBody ChangePasswordRequestDTO request
+    ) {
+        try {
+            if (token != null && token.startsWith("Bearer ")) {
+                token = token.substring(7);
+            }
+
+            authService.changePassword(token, request);
+
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Password updated successfully");
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+
+            HttpStatus status = HttpStatus.BAD_REQUEST;
+            if ("Invalid or expired session".equals(e.getMessage())) {
+                status = HttpStatus.UNAUTHORIZED;
+            }
+            return ResponseEntity.status(status).body(error);
+        }
+    }
+
     @GetMapping("/user/me")
     public ResponseEntity<?> getCurrentUser(@RequestHeader("Authorization") String token) {
         try {
@@ -95,8 +132,105 @@ public class AuthController {
             response.put("lastName", user.getLastName());
             response.put("role", user.getRole());
             response.put("status", user.getStatus());
+            response.put("phoneNumber", user.getPhoneNumber());
+            response.put("avatarUrl", user.getAvatarUrl());
 
             return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+        }
+    }
+
+    @PutMapping(value = "/user/profile", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> updateProfileMultipart(
+            @RequestHeader("Authorization") String token,
+            @RequestPart(value = "firstName", required = false) String firstName,
+            @RequestPart(value = "lastName", required = false) String lastName,
+            @RequestPart(value = "phoneNumber", required = false) String phoneNumber,
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar
+    ) {
+        try {
+            if (token != null && token.startsWith("Bearer ")) {
+                token = token.substring(7);
+            }
+
+            User current = authService.getCurrentUser(token);
+
+            String avatarUrl = null;
+            if (avatar != null && !avatar.isEmpty()) {
+                // Save uploaded file to resources/static/uploads
+                String uploadsDir = "src/main/resources/static/uploads";
+                File dir = new File(uploadsDir);
+                if (!dir.exists()) {
+                    boolean created = dir.mkdirs();
+                    if (!dir.exists() && !created) {
+                        Map<String, String> error = new HashMap<>();
+                        error.put("message", "Failed to create uploads directory");
+                        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+                    }
+                }
+                String ext = "";
+                String original = avatar.getOriginalFilename();
+                if (original != null && original.contains(".")) {
+                    ext = original.substring(original.lastIndexOf('.'));
+                }
+                String filename = UUID.randomUUID() + ext;
+                File dest = new File(dir, filename);
+                try {
+                    avatar.transferTo(dest);
+                    avatarUrl = "/uploads/" + filename;
+                } catch (IOException ioe) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("message", "Failed to save avatar");
+                    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+                }
+            }
+
+            User updated = authService.updateUserProfile(current, firstName, lastName, phoneNumber, avatarUrl);
+
+            Map<String, Object> resp = new HashMap<>();
+            resp.put("id", updated.getId());
+            resp.put("email", updated.getEmail());
+            resp.put("firstName", updated.getFirstName());
+            resp.put("lastName", updated.getLastName());
+            resp.put("phoneNumber", updated.getPhoneNumber());
+            resp.put("avatarUrl", updated.getAvatarUrl());
+            return ResponseEntity.ok(resp);
+        } catch (RuntimeException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+        }
+    }
+
+    @PutMapping(value = "/user/profile", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> updateProfileJson(
+            @RequestHeader("Authorization") String token,
+            @RequestBody Map<String, Object> payload
+    ) {
+        try {
+            if (token != null && token.startsWith("Bearer ")) {
+                token = token.substring(7);
+            }
+
+            User current = authService.getCurrentUser(token);
+
+            String firstName = (String) payload.get("firstName");
+            String lastName = (String) payload.get("lastName");
+            String phoneNumber = (String) payload.get("phoneNumber");
+
+            User updated = authService.updateUserProfile(current, firstName, lastName, phoneNumber, null);
+
+            Map<String, Object> resp = new HashMap<>();
+            resp.put("id", updated.getId());
+            resp.put("email", updated.getEmail());
+            resp.put("firstName", updated.getFirstName());
+            resp.put("lastName", updated.getLastName());
+            resp.put("phoneNumber", updated.getPhoneNumber());
+            resp.put("avatarUrl", updated.getAvatarUrl());
+            return ResponseEntity.ok(resp);
         } catch (RuntimeException e) {
             Map<String, String> error = new HashMap<>();
             error.put("message", e.getMessage());

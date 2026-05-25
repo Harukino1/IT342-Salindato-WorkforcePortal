@@ -61,7 +61,7 @@
 /* Right-align the Status column */
 .attendance-table thead th:nth-child(7),
 .attendance-table tbody td:nth-child(7) {
-  text-align: right;
+  text-align: center;
 }
 
 /* Status badge */

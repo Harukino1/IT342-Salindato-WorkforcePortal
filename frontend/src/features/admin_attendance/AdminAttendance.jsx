@@ -64,8 +64,8 @@ const AdminAttendance = () => {
     const clockInDate = parseBackendDate(member?.clockIn);
     const isClockedIn = statusKey === 'clocked-in' || statusKey === 'on_break' || (!member?.clockOut && Boolean(clockInDate));
     const attendanceDurations = isClockedIn ? calculateAttendanceDurations(member, currentTime) : null;
-    let status = 'Absent';
-    let attendanceType = 'Absent';
+    let status;
+    let attendanceType;
 
     if (clockInDate) {
       // Determine attendance type by clock-in time per rules:
@@ -81,14 +81,11 @@ const AdminAttendance = () => {
         attendanceType = 'Absent';
       }
 
-      if (isClockedIn) {
-        status = 'Clocked-in';
-      } else {
-        status = attendanceType === 'Present' ? 'Present' : (attendanceType === 'Late' ? 'Late' : 'Absent');
-      }
+      // Status column: only show whether currently clocked in or not
+      status = isClockedIn ? 'Clocked-In' : 'Clocked-Out';
     } else {
       attendanceType = 'Absent';
-      status = 'Absent';
+      status = 'Clocked-Out';
     }
 
     const hoursValue = isClockedIn

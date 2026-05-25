@@ -29,18 +29,74 @@
   border-collapse: collapse;
 }
 
+/* Make admin attendance table take full bottom-row width */
+.admin-attendance-page .bottom-row {
+  grid-template-columns: 100% !important;
+}
+
+/* Header appearance closer to provided mock: blue titles, spaced */
 .attendance-table thead th {
-  background: linear-gradient(180deg, rgba(99,102,241,0.12), rgba(79,70,229,0.06));
-  color: #e6eefc;
-  padding: 10px;
-  border-radius: 6px;
+  background: transparent;
+  color: #6b78ff; /* bluish */
+  padding: 18px 12px;
   text-align: left;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
 }
 
 .attendance-table tbody td {
-  padding: 10px;
+  padding: 16px 12px;
   border-bottom: 1px solid rgba(255,255,255,0.03);
   color: #cbd5e1;
+}
+
+/* Center the date column and hours (to mimic the sample layout) */
+.attendance-table thead th:nth-child(2),
+.attendance-table tbody td:nth-child(2),
+.attendance-table thead th:nth-child(5),
+.attendance-table tbody td:nth-child(5) {
+  text-align: center;
+}
+
+/* Right-align the Status column */
+.attendance-table thead th:nth-child(7),
+.attendance-table tbody td:nth-child(7) {
+  text-align: right;
+}
+
+/* Status badge */
+.status-badge {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.status-present {
+  color: #10b981; /* green */
+  background: rgba(16,185,129,0.06);
+  border: 1px solid rgba(16,185,129,0.18);
+}
+
+.status-late {
+  color: #f97316; /* orange */
+  background: rgba(249,115,22,0.06);
+  border: 1px solid rgba(249,115,22,0.18);
+}
+
+.status-absent {
+  color: #ef4444; /* red */
+  background: rgba(239,68,68,0.06);
+  border: 1px solid rgba(239,68,68,0.18);
+}
+
+.status-clocked-in {
+  color: #fbbf24; /* gold */
+  background: rgba(250,204,21,0.04);
+  border: 1px solid rgba(184,134,11,0.2);
 }
 
 .attendance-table tbody tr td:first-child {
@@ -48,10 +104,15 @@
   color: #e6eefc;
 }
 
-/* Make the table rows appear as rounded blue chips */
+/* Add extra padding inside the card-box on admin attendance so the table breathes */
+.admin-attendance-page .card-box {
+  padding: 22px 28px;
+}
+
+/* Use transparent row backgrounds to match the dark card layout */
 .attendance-table tbody tr td {
-  background: rgba(99,102,241,0.06);
-  border-radius: 6px;
+  background: transparent;
+  border-radius: 0;
 }
 
 /* reduce table density on small screens */

@@ -65,14 +65,30 @@ const AdminAttendance = () => {
     const isClockedIn = statusKey === 'clocked-in' || statusKey === 'on_break' || (!member?.clockOut && Boolean(clockInDate));
     const attendanceDurations = isClockedIn ? calculateAttendanceDurations(member, currentTime) : null;
     let status = 'Absent';
+    let attendanceType = 'Absent';
 
     if (clockInDate) {
+      // Determine attendance type by clock-in time per rules:
+      // Present: <= 9:00AM
+      // Late: >= 9:01AM and <= 10:00AM
+      // Absent: > 10:00AM
+      const clockInMinutes = clockInDate.getHours() * 60 + clockInDate.getMinutes();
+      if (clockInMinutes <= 9 * 60) {
+        attendanceType = 'Present';
+      } else if (clockInMinutes >= 9 * 60 + 1 && clockInMinutes <= 10 * 60) {
+        attendanceType = 'Late';
+      } else {
+        attendanceType = 'Absent';
+      }
+
       if (isClockedIn) {
         status = 'Clocked-in';
       } else {
-        const clockInMinutes = clockInDate.getHours() * 60 + clockInDate.getMinutes();
-        status = clockInMinutes >= 10 * 60 ? 'Late' : 'Present';
+        status = attendanceType === 'Present' ? 'Present' : (attendanceType === 'Late' ? 'Late' : 'Absent');
       }
+    } else {
+      attendanceType = 'Absent';
+      status = 'Absent';
     }
 
     const hoursValue = isClockedIn
@@ -89,25 +105,29 @@ const AdminAttendance = () => {
       clockOut: formatTime(member?.clockOut),
       hours: hoursValue,
       status,
+      attendanceType,
     };
   });
 
-  const stats = rows.reduce(
+  // Build stats from attendanceType so they correspond to the Attendance column
+  const attendanceCounts = rows.reduce(
     (acc, row) => {
-      if (row.status === 'Present') acc.present += 1;
-      else if (row.status === 'Absent') acc.absent += 1;
-      else if (row.status === 'Late') acc.late += 1;
-      else if (row.status === 'Clocked-in') acc.clockedIn += 1;
+      const t = row.attendanceType || 'Absent';
+      if (t === 'Present') acc.present += 1;
+      else if (t === 'Late') acc.late += 1;
+      else acc.absent += 1;
+      // Keep clocked-in as a separate visual stat (how many are currently clocked in)
+      if (row.status === 'Clocked-in') acc.clockedIn += 1;
       return acc;
     },
     { present: 0, absent: 0, late: 0, clockedIn: 0 }
   );
 
   const statCards = [
-    { title: 'Present', value: stats.present },
-    { title: 'Absent', value: stats.absent },
-    { title: 'Late', value: stats.late },
-    { title: 'Clocked-in', value: stats.clockedIn },
+    { title: 'Present', value: attendanceCounts.present },
+    { title: 'Absent', value: attendanceCounts.absent },
+    { title: 'Late', value: attendanceCounts.late },
+    { title: 'Clocked-in', value: attendanceCounts.clockedIn },
   ];
 
   const location = useLocation();
@@ -143,7 +163,7 @@ const AdminAttendance = () => {
   };
 
   return (
-    <div className="dashboard admin-page">
+    <div className="dashboard admin-page admin-attendance-page">
       {showLogoutConfirm && (
         <div className="modal-overlay">
           <div className="modal-content logout-modal">
@@ -204,8 +224,9 @@ const AdminAttendance = () => {
                       <th>Date</th>
                       <th>Clocked in</th>
                       <th>Clocked Out</th>
-                      <th>Hours</th>
-                      <th>Status</th>
+                        <th>Hours</th>
+                        <th>Attendance</th>
+                        <th>Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -216,7 +237,12 @@ const AdminAttendance = () => {
                         <td>{r.clockIn}</td>
                         <td>{r.clockOut}</td>
                         <td>{r.hours}</td>
-                        <td>{r.status}</td>
+                        <td>{r.attendanceType}</td>
+                        <td>
+                          <span className={`status-badge status-${(r.status || '').toString().toLowerCase().replace(/\s+/g, '-')}`}>
+                            {r.status}
+                          </span>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -224,12 +250,7 @@ const AdminAttendance = () => {
               </div>
             </div>
 
-            <div className="card">
-              <h3>Summary</h3>
-              <div className="card-box">
-                <p>Placeholder for admin controls or summary charts.</p>
-              </div>
-            </div>
+            {/* Summary card removed - table now takes full width */}
           </div>
         </section>
       </main>

@@ -38,7 +38,17 @@ public class AuthService {
         newUser.setLastName(userData.getLastName());
         newUser.setPassword(passwordEncoder.hash(userData.getPassword()));
         newUser.setPhoneNumber(userData.getPhoneNumber());
-        newUser.setRole(userData.getRole() != null ? userData.getRole() : "USER");
+        // Normalize role: default to "Member". Accept legacy 'USER' value and map to 'Member'.
+        String incomingRole = userData.getRole();
+        String normalizedRole;
+        if (incomingRole == null) {
+            normalizedRole = "Member";
+        } else if ("USER".equalsIgnoreCase(incomingRole)) {
+            normalizedRole = "Member";
+        } else {
+            normalizedRole = incomingRole;
+        }
+        newUser.setRole(normalizedRole);
         newUser.setStatus("ACTIVE");
 
         return userRepository.save(newUser);
@@ -118,6 +128,45 @@ public class AuthService {
 
         user.setPassword(passwordEncoder.hash(newPassword));
         userRepository.save(user);
+    }
+
+    @Transactional
+    public User updateUserProfile(
+            User currentUser,
+            String firstName,
+            String lastName,
+            String phoneNumber,
+            String avatarUrl
+    ) {
+        if (currentUser == null || currentUser.getId() == null) {
+            throw new RuntimeException("Invalid user session");
+        }
+
+        User user = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        String normalizedFirstName = firstName != null ? firstName.trim() : null;
+        String normalizedLastName = lastName != null ? lastName.trim() : null;
+        String normalizedPhoneNumber = phoneNumber != null ? phoneNumber.trim() : null;
+        String normalizedAvatarUrl = avatarUrl != null ? avatarUrl.trim() : null;
+
+        if (normalizedFirstName != null && !normalizedFirstName.isEmpty()) {
+            user.setFirstName(normalizedFirstName);
+        }
+
+        if (normalizedLastName != null && !normalizedLastName.isEmpty()) {
+            user.setLastName(normalizedLastName);
+        }
+
+        if (phoneNumber != null) {
+            user.setPhoneNumber(normalizedPhoneNumber);
+        }
+
+        if (normalizedAvatarUrl != null && !normalizedAvatarUrl.isEmpty()) {
+            user.setAvatarUrl(normalizedAvatarUrl);
+        }
+
+        return userRepository.save(user);
     }
 
     @Transactional

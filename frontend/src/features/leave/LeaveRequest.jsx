@@ -1,64 +1,28 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../../shared/hooks/useAuth';
 import "./LeaveRequest.css";
+import { formatDateTime, formatDate, getStatusBadgeClass, calcTotalDaysInclusive } from '../../shared/utils/utils';
 
 // ── Static data ────────────────────────────────────────────────────────────
 const NAV_ITEMS = [
     { id: "dashboard",  label: "Dashboard" },
-    { id: "attendance", label: "Attendance" },
-    { id: "leave",      label: "Leave" },
+    { id: "attendance", label: "Log Hours" },
+    { id: "leave",      label: "Leave Application" },
     { id: "profile",    label: "Profile" },
     { id: "settings",   label: "Settings" },
 ];
 
-// ── Helpers ────────────────────────────────────────────────────────────────
-function formatDateTime(date) {
-    return date.toLocaleDateString("en-US", {
-        weekday: "long",
-        year:    "numeric",
-        month:   "long",
-        day:     "numeric",
-    }) + " | " + date.toLocaleTimeString("en-US", {
-        hour:   "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-    });
-}
-
-function formatDate(date) {
-    if (!date) return "-";
-    if (typeof date === "string") {
-        return new Date(date).toLocaleDateString("en-US", {
-            month: "short",
-            day: "2-digit",
-            year: "numeric",
-        });
-    }
-    return date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "2-digit",
-        year: "numeric",
-    });
-}
-
-function getStatusBadgeClass(status) {
-    switch (status?.toUpperCase()) {
-        case "APPROVED":
-            return "status-badge__approved";
-        case "REJECTED":
-            return "status-badge__rejected";
-        case "PENDING":
-        default:
-            return "status-badge__pending";
-    }
-}
+// helpers moved to shared utils
 
 // ── Component ──────────────────────────────────────────────────────────────
 export default function Leave() {
     const navigate = useNavigate();
+    const { token, logout } = useAuth();
     const [activeNav, setActiveNav]       = useState("leave");
     const [currentTime, setCurrentTime]   = useState(new Date());
+    const [loading, setLoading]           = useState(true);
     const [pendingRequests, setPendingRequests] = useState([]);
     const [recentLeaves, setRecentLeaves] = useState([]);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -81,7 +45,6 @@ export default function Leave() {
     }, []);
 
     const fetchLeaveRequests = useCallback(async () => {
-        const token = localStorage.getItem('token');
 
         if (!token) {
             navigate('/');
@@ -106,11 +69,12 @@ export default function Leave() {
         } catch (error) {
             console.error('Error fetching leave requests:', error);
             if (error.response?.status === 401) {
-                localStorage.removeItem('token');
                 navigate('/');
             }
+        } finally {
+            setLoading(false);
         }
-    }, [navigate]);
+    }, [navigate, token]);
 
     useEffect(() => {
         fetchLeaveRequests();
@@ -130,20 +94,8 @@ export default function Leave() {
     };
 
     const handleLogoutConfirm = async () => {
-        const token = localStorage.getItem('token');
-
-        try {
-            await axios.post('http://localhost:8080/api/auth/logout', {}, {
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-        } catch (error) {
-            console.error('Error during logout:', error);
-        } finally {
-            localStorage.removeItem('token');
-            navigate('/');
-        }
+        await logout();
+        navigate('/');
     };
 
     const handleLogoutCancel = () => {
@@ -164,16 +116,7 @@ export default function Leave() {
         setShowSubmitModal(true);
     };
 
-    function calcTotalDaysInclusive(startIso, endIso) {
-        if (!startIso || !endIso) return 0;
-        const s = new Date(startIso);
-        const e = new Date(endIso);
-        // Use UTC days to avoid DST/local timezone issues
-        const utc1 = Date.UTC(s.getFullYear(), s.getMonth(), s.getDate());
-        const utc2 = Date.UTC(e.getFullYear(), e.getMonth(), e.getDate());
-        const diff = Math.floor((utc2 - utc1) / (24 * 60 * 60 * 1000));
-        return diff >= 0 ? diff + 1 : 0;
-    }
+    // calcTotalDaysInclusive moved to shared utils
 
     const handleLeaveFieldChange = (field, value) => {
         setLeaveForm((prev) => {
@@ -199,6 +142,15 @@ export default function Leave() {
         }
 
         const { subject, leaveType, startDate, endDate, totalDays, body } = leaveForm;
+        // Require subject and body
+        if (!subject || subject.trim() === '') {
+            setFormError('Subject is required.');
+            return;
+        }
+        if (!body || body.trim() === '') {
+            setFormError('Message body is required.');
+            return;
+        }
         if (!startDate || !endDate) {
             setFormError('Please select both start and end dates.');
             return;
@@ -209,7 +161,7 @@ export default function Leave() {
         }
 
         const payload = {
-            subject: subject || `${leaveType} Leave Request`,
+            subject: subject,
             leaveType,
             startDate, // backend expects ISO date (yyyy-mm-dd)
             endDate,
@@ -237,11 +189,13 @@ export default function Leave() {
         }
     };
 
+    // Do not block rendering with a full-page loader. Show a non-blocking banner inside the main area instead.
+
     return (
         <div className="shell">
             {showLogoutConfirm && (
                 <div className="modal-overlay">
-                    <div className="modal-content">
+                        <div className="modal-content logout-modal">
                         <h3>Confirm Logout</h3>
                         <p>Are you sure you want to logout?</p>
                         <div className="modal-buttons">
@@ -331,19 +285,17 @@ export default function Leave() {
                     <span className="logo">WorkForce<br />Portal</span>
                 </div>
 
-                <div className="nav">
+                <nav className="nav">
                     {NAV_ITEMS.map(({ id, label }) => (
-                        <div
+                        <button
                             key={id}
-                            className={`nav-item ${activeNav === id ? "nav-item--active" : ""}`}
+                            className={`nav-item ${activeNav === id ? 'nav-item--active' : ''}`}
                             onClick={() => handleNavClick(id)}
-                            role="button"
-                            aria-current={activeNav === id ? "page" : undefined}
                         >
                             {label}
-                        </div>
+                        </button>
                     ))}
-                </div>
+                </nav>
 
                 <div className="sidebar__spacer" />
 
@@ -354,10 +306,17 @@ export default function Leave() {
 
             {/* ── Main ── */}
             <main className="main">
+                {/* Non-blocking loading banner */}
+                {loading && (
+                    <div className="page-loading" role="status" aria-live="polite" aria-busy="true" style={{ marginBottom: 12 }}>
+                        <div className="page-loading__spinner" />
+                        <span>Loading leave requests...</span>
+                    </div>
+                )}
                 <div className="content">
                     {/* Page Header */}
                     <div className="page-header">
-                        <h1 className="page-title">Leaves</h1>
+                        <h1 className="page-title">Leave Application</h1>
                         <span className="page-datetime">{formatDateTime(currentTime)}</span>
                     </div>
 
@@ -492,4 +451,3 @@ export default function Leave() {
         </div>
     );
 }
-

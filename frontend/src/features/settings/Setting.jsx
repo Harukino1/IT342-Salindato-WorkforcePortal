@@ -1,33 +1,26 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import './setting.css';
+import { useAuth } from '../../shared/hooks/useAuth';
+import './Setting.css';
+import { formatDateTime } from '../../shared/utils/utils';
 
 const NAV_ITEMS = [
 	{ id: 'dashboard', label: 'Dashboard' },
-	{ id: 'attendance', label: 'Attendance' },
-	{ id: 'leave', label: 'Leave' },
+	{ id: 'attendance', label: 'Log Hours' },
+	{ id: 'leave', label: 'Leave Application' },
 	{ id: 'profile', label: 'Profile' },
 	{ id: 'settings', label: 'Settings' },
 ];
 
-function formatDateTime(date) {
-	return date.toLocaleDateString('en-US', {
-		weekday: 'long',
-		year: 'numeric',
-		month: 'long',
-		day: 'numeric',
-	}) + ' | ' + date.toLocaleTimeString('en-US', {
-		hour: '2-digit',
-		minute: '2-digit',
-		second: '2-digit',
-	});
-}
+// formatDateTime moved to shared utils
 
 export default function Settings() {
 	const navigate = useNavigate();
+	const { token, logout } = useAuth();
 	const [activeNav, setActiveNav] = useState('settings');
 	const [currentTime, setCurrentTime] = useState(new Date());
+	const [loading, setLoading] = useState(true);
 	const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
 	const [oldPassword, setOldPassword] = useState('');
@@ -38,6 +31,7 @@ export default function Settings() {
 
 	useEffect(() => {
 		const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+		setLoading(false);
 		return () => clearInterval(timer);
 	}, []);
 
@@ -54,17 +48,8 @@ export default function Settings() {
 	const handleLogoutCancel = () => setShowLogoutConfirm(false);
 
 	const handleLogoutConfirm = async () => {
-		const token = localStorage.getItem('token');
-		try {
-			await axios.post('http://localhost:8080/api/auth/logout', {}, {
-				headers: { Authorization: `Bearer ${token}` },
-			});
-		} catch (err) {
-			console.error('Logout error', err);
-		} finally {
-			localStorage.removeItem('token');
-			navigate('/');
-		}
+		await logout();
+		navigate('/');
 	};
 
 	const handleSave = useCallback(async () => {
@@ -78,7 +63,6 @@ export default function Settings() {
 			setError('New password must be at least 8 characters long.');
 			return;
 		}
-		const token = localStorage.getItem('token');
 		if (!token) {
 			navigate('/');
 			return;
@@ -100,19 +84,27 @@ export default function Settings() {
 			console.error('Error changing password', err);
 			setError(err.response?.data?.message || 'Failed to update password');
 			if (err.response?.status === 401) {
-				localStorage.removeItem('token');
 				navigate('/');
 			}
 		} finally {
 			setIsSaving(false);
 		}
-	}, [oldPassword, newPassword, navigate]);
+	}, [oldPassword, newPassword, navigate, token]);
+
+	if (loading) {
+		return (
+			<div className="page-loading" role="status" aria-live="polite" aria-busy="true">
+				<div className="page-loading__spinner" />
+				<span>Loading settings...</span>
+			</div>
+		);
+	}
 
 	return (
 		<div className="shell">
 			{showLogoutConfirm && (
 				<div className="modal-overlay">
-					<div className="modal-content">
+					<div className="modal-content logout-modal">
 						<h3>Confirm Logout</h3>
 						<p>Are you sure you want to logout?</p>
 						<div className="modal-buttons">
@@ -128,19 +120,17 @@ export default function Settings() {
 					<span className="logo">WorkForce<br />Portal</span>
 				</div>
 
-				<div className="nav">
+				<nav className="nav">
 					{NAV_ITEMS.map(({ id, label }) => (
-						<div
+						<button
 							key={id}
 							className={`nav-item ${activeNav === id ? 'nav-item--active' : ''}`}
 							onClick={() => handleNavClick(id)}
-							role="button"
-							aria-current={activeNav === id ? 'page' : undefined}
 						>
 							{label}
-						</div>
+						</button>
 					))}
-				</div>
+				</nav>
 
 				<div className="sidebar__spacer" />
 

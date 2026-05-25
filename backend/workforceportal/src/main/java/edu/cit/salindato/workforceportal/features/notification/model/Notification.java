@@ -20,20 +20,15 @@ public class Notification {
 	@Id
 	private String id;
 
-	// One user can have many notifications.
-	@Indexed
-	@Field("user_id")
-	private String userId;
-
 	private String title;
-
 	private String message;
-
 	private String type;
-
-	@Field("is_read")
-	private Boolean isRead;
+	private Boolean read;
 
 	@Field("created_at")
 	private LocalDateTime createdAt;
+
+	@Indexed
+	@Field("user_id")
+	private String userId;
 }

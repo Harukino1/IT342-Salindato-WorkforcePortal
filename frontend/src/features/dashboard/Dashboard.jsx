@@ -1,78 +1,209 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
+import { useAuth } from '../../shared/hooks/useAuth';
 import './Dashboard.css';
+
+const ACTIVITY_LABELS = {
+    CLOCK_IN: 'Clock In',
+    BREAK_START: 'Break',
+    BREAK_END: 'Break Off',
+    CLOCK_OUT: 'Clock Out',
+};
+
+const sameLocalDay = (left, right) => {
+    if (!(left instanceof Date) || !(right instanceof Date)) return false;
+    return left.getFullYear() === right.getFullYear()
+        && left.getMonth() === right.getMonth()
+        && left.getDate() === right.getDate();
+};
+
+const buildActivityEntriesFromRecord = (record) => {
+    if (!record) return [];
+
+    const entries = [];
+    const clockIn = record.clockIn ? new Date(record.clockIn) : null;
+    const clockOut = record.clockOut ? new Date(record.clockOut) : null;
+    const breakStartedAt = record.breakStartedAt ? new Date(record.breakStartedAt) : null;
+
+    if (clockIn && !Number.isNaN(clockIn.getTime())) {
+        entries.push({ id: `${record.id}-clock-in`, type: 'CLOCK_IN', timestamp: clockIn.toISOString() });
+    }
+
+    if (breakStartedAt && !Number.isNaN(breakStartedAt.getTime())) {
+        entries.push({ id: `${record.id}-break-start`, type: 'BREAK_START', timestamp: breakStartedAt.toISOString() });
+    }
+
+    if (clockOut && !Number.isNaN(clockOut.getTime())) {
+        const breakDurationSeconds = Number(record.breakDuration || 0);
+        if (breakDurationSeconds > 0) {
+            const breakEndAt = new Date(clockOut.getTime() - (breakDurationSeconds * 1000));
+            if (!Number.isNaN(breakEndAt.getTime())) {
+                entries.push({ id: `${record.id}-break-end`, type: 'BREAK_END', timestamp: breakEndAt.toISOString() });
+            }
+        }
+
+        entries.push({ id: `${record.id}-clock-out`, type: 'CLOCK_OUT', timestamp: clockOut.toISOString() });
+    }
+
+    return entries.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+};
 
 const Dashboard = () => {
     const navigate = useNavigate();
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const { user, token, logout } = useAuth();
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [isClockedIn, setIsClockedIn] = useState(false);
     const [isClockingIn, setIsClockingIn] = useState(false);
+    const [announcements, setAnnouncements] = useState([]);
+    const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
+    const [showAnnouncementDetail, setShowAnnouncementDetail] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [readAnnouncements, setReadAnnouncements] = useState(new Set());
+    const [activityEntries, setActivityEntries] = useState([]);
+
+    const location = useLocation();
+
+    const NAV_ITEMS = [
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'attendance', label: 'Log Hours' },
+        { id: 'leave', label: 'Leave Application' },
+        { id: 'profile', label: 'Profile' },
+        { id: 'settings', label: 'Settings' },
+    ];
+
+    // derive active tab from current pathname
+    const getActiveId = () => {
+        const p = location.pathname;
+        if (p.startsWith('/attendance')) return 'attendance';
+        if (p.startsWith('/leave')) return 'leave';
+        if (p.startsWith('/profile')) return 'profile';
+        if (p.startsWith('/settings')) return 'settings';
+        return 'dashboard';
+    };
+
+    const [enter, setEnter] = useState(false);
+    useEffect(() => {
+        const t = setTimeout(() => setEnter(true), 10);
+        return () => clearTimeout(t);
+    }, [location.pathname]);
 
     useEffect(() => {
-        const fetchUserData = async () => {
-            const token = localStorage.getItem('token');
-
+        const fetchAttendanceData = async () => {
             if (!token) {
+                // no token -> go back to login
                 navigate('/');
                 return;
             }
 
-            try{
-                const response = await axios.get('http://localhost:8080/api/auth/user/me', {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
-
-                setUser(response.data);
-
+            try {
                 const attendanceResponse = await axios.get('http://localhost:8080/api/attendance/me', {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
                 });
+                const records = Array.isArray(attendanceResponse.data?.records) ? attendanceResponse.data.records : [];
+                const today = new Date();
+                const todayRecord = records.find((record) => {
+                    const clockIn = record?.clockIn ? new Date(record.clockIn) : null;
+                    return clockIn && !Number.isNaN(clockIn.getTime()) && sameLocalDay(clockIn, today);
+                }) || null;
+
                 setIsClockedIn(Boolean(attendanceResponse.data?.isClockedIn));
+                setActivityEntries(buildActivityEntriesFromRecord(todayRecord));
             } catch (error) {
-                console.error('Error fetching user data:', error);
-                localStorage.removeItem('token');
-                navigate('/');
-            }finally{
-                setLoading(false);
+                console.error('Error fetching attendance data:', error);
             }
         };
-        fetchUserData();
-    }, [navigate]);
+        fetchAttendanceData();
+    }, [token, navigate]);
+
+    useEffect(() => {
+        const fetchAnnouncements = async () => {
+            try {
+                const response = await axios.get('http://localhost:8080/api/announcements/all?page=0&size=1000');
+                setAnnouncements(response.data.content);
+            } catch (error) {
+                console.error('Error fetching announcements:', error);
+            }
+        };
+        fetchAnnouncements();
+    }, []);
+
+    useEffect(() => {
+        const fetchUnreadCount = async () => {
+            if (!token) return;
+            try {
+                const response = await axios.get('http://localhost:8080/api/announcements/unread/count', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                setUnreadCount(response.data.unreadCount);
+            } catch (error) {
+                if (error.response?.status === 401) {
+                    setUnreadCount(0);
+                    return;
+                }
+                console.error('Error fetching unread count:', error);
+            }
+        };
+        fetchUnreadCount();
+
+        // Poll every 5 seconds for real-time updates
+        const interval = setInterval(fetchUnreadCount, 5000);
+        return () => clearInterval(interval);
+    }, [token]);
 
     const handleLogoutClick = () => {
         setShowLogoutConfirm(true);
     };
 
     const handleLogoutConfirm = async () => {
-        const token = localStorage.getItem('token');
-
-        try{
-            await axios.post('http://localhost:8080/api/auth/logout', {}, {
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
-        }catch (error) {
-            console.error('Error during logout:', error);
-        }finally {
-            localStorage.removeItem('token');
-            navigate('/');
-        }
+        await logout();
+        navigate('/');
     };
 
     const handleLogoutCancel = () => {
         setShowLogoutConfirm(false);
     };
 
+    const handleAnnouncementClick = (announcement) => {
+        setSelectedAnnouncement(announcement);
+        setShowAnnouncementDetail(true);
+
+        // Mark as read
+        if (token && !readAnnouncements.has(announcement.id)) {
+            axios.post(`http://localhost:8080/api/announcements/${announcement.id}/read`, {}, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            }).then(() => {
+                setReadAnnouncements(prev => new Set([...prev, announcement.id]));
+                setUnreadCount(Math.max(0, unreadCount - 1));
+            }).catch(error => console.error('Error marking as read:', error));
+        }
+    };
+
+    const handleCloseAnnouncementDetail = () => {
+        setShowAnnouncementDetail(false);
+        setSelectedAnnouncement(null);
+    };
+
+
+    const formatDate = (dateString) => {
+        if (!dateString) return '';
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    };
+
     const handleDashboardClockIn = async () => {
-        const token = localStorage.getItem('token');
         if (!token) {
             navigate('/');
             return;
@@ -98,17 +229,8 @@ const Dashboard = () => {
         }
     };
 
-    if (loading) {
-        return <div>Loading...</div>;
-    }
 
-const NAV_ITEMS = [
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'attendance', label: 'Attendance' },
-    { id: 'leave', label: 'Leave' },
-    { id: 'profile', label: 'Profile' },
-    { id: 'settings', label: 'Settings' },
-];
+
 
     const handleNavClick = (id) => {
         if (id === 'dashboard') navigate('/dashboard', { replace: true });
@@ -123,7 +245,7 @@ const NAV_ITEMS = [
             {/* Logout Confirmation Modal */}
             {showLogoutConfirm && (
                 <div className="modal-overlay">
-                    <div className="modal-content">
+                    <div className="modal-content logout-modal">
                         <h3>Confirm Logout</h3>
                         <p>Are you sure you want to logout?</p>
                         <div className="modal-buttons">
@@ -134,15 +256,39 @@ const NAV_ITEMS = [
                 </div>
             )}
 
+            {/* Announcement Detail Modal */}
+            {showAnnouncementDetail && selectedAnnouncement && (
+                <div className="modal-overlay">
+                    <div className="modal-content announcement-detail-modal">
+                        <div className="announcement-detail-header">
+                            <h3 style={{ margin: 0, marginBottom: '8px' }}>Announcement</h3>
+                            <span className={`announcement-type-badge ${selectedAnnouncement.type?.toLowerCase() || 'info'}`}>
+                                {selectedAnnouncement.type || 'INFO'}
+                            </span>
+                            <span className="announcement-byline">By Admin</span>
+                            <span className="announcement-detail-date">{formatDate(selectedAnnouncement.createdAt)}</span>
+                        </div>
+                        <div className="announcement-detail-content">
+                            <p>{selectedAnnouncement.content}</p>
+                        </div>
+                        <div className="modal-buttons">
+                            <button className="btn-confirm" onClick={handleCloseAnnouncementDetail}>Close</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Sidebar */}
             <aside className="sidebar">
-                <h2 className="logo">WorkForce Portal</h2>
+                <div className="sidebar__brand">
+                    <span className="logo">WorkForce<br />Portal</span>
+                </div>
 
                 <nav className="nav">
                     {NAV_ITEMS.map(({ id, label }) => (
                         <button
                             key={id}
-                            className={`nav-item ${id === 'dashboard' ? 'active' : ''}`}
+                            className={`nav-item ${id === getActiveId() ? 'nav-item--active' : ''}`}
                             onClick={() => handleNavClick(id)}
                         >
                             {label}
@@ -150,11 +296,11 @@ const NAV_ITEMS = [
                     ))}
                 </nav>
 
-                <button className="logout" onClick={handleLogoutClick}>Logout</button>
+                <button className="sidebar__logout" onClick={handleLogoutClick}>Logout</button>
             </aside>
 
             {/* Main */}
-            <main className="main">
+            <main className={`main ${enter ? 'enter' : ''}`}>
                 {/* Welcome Header Container */}
                 <section className="welcome-container">
                     <div className="avatar">👤</div>
@@ -178,11 +324,38 @@ const NAV_ITEMS = [
                     <div className="content-row announcement-row">
                         {/* Announcement Board */}
                         <div className="card announcement">
-                            <h3>Announcement Board</h3>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <h3>Announcement Board</h3>
+                                {unreadCount > 0 && (
+                                    <span className="unread-badge">{unreadCount}</span>
+                                )}
+                            </div>
                             <div className="card-box">
-                                <p>No announcements yet.</p>
-                                <p>Solomon 4:7</p>
-                                <p>"You are altogether beautiful, my love; there is no flaw in you</p>
+                                {announcements.length > 0 ? (
+                                    <ul className="announcements-list">
+                                        {announcements.map((announcement) => (
+                                            <li
+                                                key={announcement.id}
+                                                className={`announcement-item ${announcement.type?.toLowerCase() || 'info'} ${readAnnouncements.has(announcement.id) ? 'read' : 'unread'}`}
+                                                onClick={() => handleAnnouncementClick(announcement)}
+                                                style={{ cursor: 'pointer' }}
+                                            >
+                                                <div className="announcement-preview">
+                                                    <p className="announcement-text">
+                                                        {announcement.content.length > 100
+                                                            ? announcement.content.substring(0, 100) + '...'
+                                                            : announcement.content}
+                                                    </p>
+                                                    <span className="announcement-date">
+                                                        {formatDate(announcement.createdAt)}
+                                                    </span>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p>No announcements available.</p>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -192,11 +365,24 @@ const NAV_ITEMS = [
                         <div className="card activity">
                             <h3>Activity Log</h3>
                             <div className="card-box">
-                                <ul>
-                                    <li>Wakey Wakey</li>
-                                    <li>It's time for school</li>
-                                    <li>C'mon wake up!</li>
-                                </ul>
+                                {activityEntries.length > 0 ? (
+                                    <ul className="activity-log-list">
+                                        {activityEntries.map((entry) => (
+                                            <li key={entry.id} className={`activity-log-item activity-log-item--${entry.type.toLowerCase()}`}>
+                                                <div className="activity-log-item__header">
+                                                    <span className={`activity-log-label-chip activity-log-label-chip--${entry.type.toLowerCase()}`}>
+                                                        {ACTIVITY_LABELS[entry.type] || entry.type}
+                                                    </span>
+                                                    <span className="activity-log-time">
+                                                        {formatDate(entry.timestamp)}
+                                                    </span>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="activity-empty">No attendance activity logged yet.</p>
+                                )}
                             </div>
                         </div>
                     </div>

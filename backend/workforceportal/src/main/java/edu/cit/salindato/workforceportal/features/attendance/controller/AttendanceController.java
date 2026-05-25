@@ -94,6 +94,22 @@ public class AttendanceController {
         }
     }
 
+    @GetMapping("/admin/overview")
+    public ResponseEntity<?> getAdminOverview(@RequestHeader("Authorization") String token) {
+        try {
+            String parsedToken = parseBearerToken(token);
+            Map<String, Object> response = attendanceService.getAdminAttendanceOverview(parsedToken);
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("message", e.getMessage());
+            HttpStatus status = "Unauthorized access".equalsIgnoreCase(e.getMessage())
+                    ? HttpStatus.FORBIDDEN
+                    : HttpStatus.BAD_REQUEST;
+            return ResponseEntity.status(status).body(error);
+        }
+    }
+
     private String parseBearerToken(String token) {
         if (token != null && token.startsWith("Bearer ")) {
             return token.substring(7);

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { formatDateTime } from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css';
@@ -8,17 +9,19 @@ import '../../features/profile/Profile.css';
 
 export default function AdminProfile() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, token, logout, updateUser } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [formError, setFormError] = useState('');
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
 
-  // Static placeholder user (UI-only)
+  // Form state will be initialized from authenticated user when available
   const [formData, setFormData] = useState({
-    firstName: 'Doe',
-    lastName: 'Jane',
-    phoneNumber: '+1 (555) 123-4567'
+    firstName: '',
+    lastName: '',
+    phoneNumber: ''
   });
 
   const NAV_ITEMS = [
@@ -45,6 +48,18 @@ export default function AdminProfile() {
     const t = setTimeout(() => setEnter(true), 10);
     return () => { clearTimeout(t); setEnter(false); };
   }, [location.pathname]);
+
+  // Initialize form from auth user
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        firstName: user.firstName || '',
+        lastName: user.lastName || '',
+        phoneNumber: user.phoneNumber || ''
+      });
+      setAvatarPreview(user.avatarUrl || null);
+    }
+  }, [user]);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -75,6 +90,76 @@ export default function AdminProfile() {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleAvatarChange = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result);
+        setFormData(prev => ({ ...prev, avatar: file }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarPreview(null);
+    setFormData(prev => ({ ...prev, avatar: null }));
+  };
+
+  const handleSaveChanges = async () => {
+    if (!token) {
+      navigate('/');
+      return;
+    }
+
+    try {
+      setFormError('');
+      setIsSaving(true);
+
+      let response;
+      if (formData.avatar) {
+        const data = new FormData();
+        data.append('firstName', formData.firstName);
+        data.append('lastName', formData.lastName);
+        data.append('phoneNumber', formData.phoneNumber);
+        data.append('avatar', formData.avatar);
+
+        response = await axios.put('http://localhost:8080/api/auth/user/profile', data, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      } else {
+        const payload = {
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          phoneNumber: formData.phoneNumber
+        };
+        response = await axios.put('http://localhost:8080/api/auth/user/profile', payload, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+        });
+      }
+
+      // Update local and global user
+      if (response?.data) {
+        setFormData({
+          firstName: response.data.firstName || '',
+          lastName: response.data.lastName || '',
+          phoneNumber: response.data.phoneNumber || ''
+        });
+        if (response.data.avatarUrl) setAvatarPreview(response.data.avatarUrl);
+        try { updateUser(response.data); } catch (e) { console.warn('updateUser failed', e); }
+      }
+
+      setIsEditing(false);
+    } catch (err) {
+      console.error('Admin profile save error', err);
+      setFormError(err.response?.data?.message || err.message || 'Failed to save');
+      alert(formError || 'Failed to save profile');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -118,10 +203,23 @@ export default function AdminProfile() {
 
           <div className="profile-card">
             <div className="avatar-section">
+              <div className="avatar-container">
+                {avatarPreview ? (
+                  <img src={avatarPreview} alt="Profile Avatar" className="avatar-image" />
+                ) : (
+                  <div className="avatar-placeholder">👤</div>
+                )}
+              </div>
+
               {isEditing && (
                 <div className="avatar-actions">
-                  <label className="btn btn-upload">Upload New<input type="file" style={{display:'none'}} /></label>
-                  <button className="btn btn-remove">Remove Avatar</button>
+                  <label className="btn btn-upload">
+                    <input type="file" accept="image/*" onChange={handleAvatarChange} style={{display:'none'}} />
+                    Upload New
+                  </label>
+                  {avatarPreview && (
+                    <button className="btn btn-remove" type="button" onClick={handleRemoveAvatar}>Remove Avatar</button>
+                  )}
                 </div>
               )}
             </div>
@@ -150,8 +248,8 @@ export default function AdminProfile() {
                   <button className="btn btn-primary" onClick={() => setIsEditing(true)}>Edit Profile</button>
                 ) : (
                   <>
-                    <button className="btn btn-primary" onClick={() => { setIsSaving(true); setTimeout(()=>setIsSaving(false),800); setIsEditing(false); }}>{isSaving ? 'Saving...' : 'Save Changes'}</button>
-                    <button className="btn btn-secondary" onClick={() => setIsEditing(false)}>Cancel</button>
+                    <button className="btn btn-primary" onClick={handleSaveChanges} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save Changes'}</button>
+                    <button className="btn btn-secondary" onClick={() => setIsEditing(false)} disabled={isSaving}>Cancel</button>
                   </>
                 )}
               </div>

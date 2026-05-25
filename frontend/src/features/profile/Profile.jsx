@@ -7,7 +7,7 @@ import './Profile.css';
 
 const Profile = () => {
     const navigate = useNavigate();
-    const { user, token, logout } = useAuth();
+    const { user, token, logout, updateUser } = useAuth();
     const [loading, setLoading] = useState(true);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -43,6 +43,8 @@ const Profile = () => {
                 lastName: user.lastName || '',
                 phoneNumber: user.phoneNumber || ''
             });
+            // Initialize avatar preview from the authenticated user's avatarUrl
+            setAvatarPreview(user.avatarUrl || null);
             setLoading(false);
         }
     }, [user]);
@@ -123,6 +125,7 @@ const Profile = () => {
                 });
             }
 
+            // Update local form/original state and global auth user so UI reflects changes across app
             setOriginalFormData({
                 firstName: response.data.firstName || '',
                 lastName: response.data.lastName || '',
@@ -131,6 +134,14 @@ const Profile = () => {
 
             if (response.data.avatarUrl) {
                 setAvatarPreview(response.data.avatarUrl);
+            }
+
+            // Tell AuthContext about the updated user so other pages/components show updated info
+            try {
+                updateUser(response.data);
+            } catch (e) {
+                // ignore if updateUser isn't available for some reason
+                console.warn('updateUser failed', e);
             }
 
             setIsEditing(false);

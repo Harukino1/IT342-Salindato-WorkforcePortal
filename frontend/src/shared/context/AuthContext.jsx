@@ -55,6 +55,15 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('token', nextToken);
   }, []);
 
+  // Allow components to update the cached user object (e.g. after editing profile)
+  const updateUser = useCallback((updates) => {
+    setUser(prev => ({
+      ...prev,
+      ...updates,
+      role: normalizeRole(updates?.role ?? prev?.role)
+    }));
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       if (token) {
@@ -79,7 +88,7 @@ export const AuthProvider = ({ children }) => {
   const isMember = normalizedRole === 'member';
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, isAuthenticated, isAdmin, isMember, login, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, isAuthenticated, isAdmin, isMember, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

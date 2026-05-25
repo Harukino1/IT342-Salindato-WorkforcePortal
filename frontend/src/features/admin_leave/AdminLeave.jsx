@@ -52,7 +52,12 @@ export default function AdminLeave() {
         if (token) headers.Authorization = `Bearer ${token}`;
         const res = await axios.get('http://localhost:8080/api/leave-requests', { headers });
         if (Array.isArray(res.data) && res.data.length > 0) {
-          const normalized = res.data.map(r => ({ ...r, id: String(r.id || r._id || r._id), status: r.status || 'PENDING' }));
+          const normalized = res.data.map(r => ({
+            ...r,
+            id: String(r.id || r._id || r._id),
+            status: r.status || 'PENDING',
+            employee: r.employee || r.user || r.userId || 'Unknown',
+          }));
           setRequests(normalized);
           setSelectedId(prev => normalized[0]?.id ?? prev);
         }
@@ -202,7 +207,7 @@ export default function AdminLeave() {
                     <strong>{selected.subject || '(No subject)'}</strong>
                     <div className="detail-timestamp">By: {selected.employee || selected.user || selected.userId || 'Unknown'} • {selected.timestamp}</div>
                   </div>
-                  <div className="detail-type">Type: {selected.type}</div>
+                  {/* Type not displayed in admin list per request */}
                 </div>
 
                 <div className="detail-body">

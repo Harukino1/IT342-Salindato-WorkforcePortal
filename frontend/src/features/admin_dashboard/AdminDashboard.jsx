@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
-import { formatDateTime } from '../../shared/utils/utils';
+import { formatDateTime, getStatusBadgeClass } from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css'; // reuse base dashboard styles
 import './AdminDashboard.css';
 
@@ -22,11 +22,37 @@ const AdminDashboard = () => {
   const [myAnnouncements, setMyAnnouncements] = useState([]);
   const [editingAnnouncement, setEditingAnnouncement] = useState(null);
   const [editContent, setEditContent] = useState('');
+  const [recentLeaveRequests, setRecentLeaveRequests] = useState([]);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1_000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const fetchRecentLeaveRequests = async () => {
+      try {
+        const response = await axios.get('http://localhost:8080/api/leave-requests', {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+
+        const sortedRecentLeaves = [...(response.data || [])]
+          .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
+          .slice(0, 3);
+
+        setRecentLeaveRequests(sortedRecentLeaves);
+      } catch (error) {
+        console.error('Error fetching recent leave requests:', error);
+        setRecentLeaveRequests([]);
+      }
+    };
+
+    fetchRecentLeaveRequests();
+  }, [token]);
 
   const fetchMyAnnouncements = async () => {
     try {
@@ -210,6 +236,26 @@ const AdminDashboard = () => {
     setShowLogoutConfirm(false);
   };
 
+  const getLeaveTypeTheme = (type) => {
+    const normalized = String(type || '').trim().toLowerCase();
+    if (normalized === 'vacation') return 'vacation';
+    if (normalized === 'sick') return 'sick';
+    return 'other';
+  };
+
+  const formatLeaveType = (type) => {
+    const normalized = String(type || '').trim();
+    if (!normalized) return 'Other';
+    return normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
+  };
+
+  const formatLeaveDays = (days) => {
+    if (days === null || days === undefined || days === '') return '-';
+    const numericDays = Number(days);
+    if (Number.isNaN(numericDays)) return '-';
+    return `${numericDays} Day${numericDays === 1 ? '' : 's'} of Leave`;
+  };
+
   return (
     <div className="dashboard admin-page">
       {/* Logout Confirmation Modal */}
@@ -373,7 +419,6 @@ const AdminDashboard = () => {
               <br />
               <span>{user?.lastName}, {user?.firstName}</span>
             </h1>
-            <div className="admin-badge">ADMIN</div>
           </div>
         </section>
 
@@ -444,12 +489,28 @@ const AdminDashboard = () => {
 
             <div className="card recent-leave">
               <h3>Recent Leave Request</h3>
-              <div className="card-box">
-                <ul>
-                  <li>John Smith — 2 days (Pending)</li>
-                  <li>Mary Johnson — 1 day (Approved)</li>
-                  <li>Alex Lee — 3 days (Pending)</li>
-                </ul>
+              <div className="card-box recent-leave-list">
+                {recentLeaveRequests.length > 0 ? (
+                  recentLeaveRequests.map((leave) => {
+                    const leaveTheme = getLeaveTypeTheme(leave.type || leave.leaveType);
+
+                    return (
+                      <div key={leave.id} className={`recent-leave-card recent-leave-card--${leaveTheme}`}>
+                        <div className="recent-leave-card__top">
+                          <span className="recent-leave-card__name">{leave.employee || 'Unknown'}</span>
+                          <span className="recent-leave-card__type">{formatLeaveType(leave.type || leave.leaveType)}</span>
+                        </div>
+
+                        <div className="recent-leave-card__meta">
+                          <span>{formatLeaveDays(leave.totalDays)}</span>
+                          <span className={getStatusBadgeClass(leave.status)}>{leave.status || 'PENDING'}</span>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div style={{ color: '#9ca3af' }}>No leave requests found.</div>
+                )}
               </div>
             </div>
           </div>

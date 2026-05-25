@@ -144,6 +144,60 @@
   min-height: 220px;
 }
 
+.admin-page .recent-leave-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-page .recent-leave-card {
+  border-radius: 10px;
+  padding: 12px;
+  color: #eef2ff;
+  border: 1px solid rgba(99,102,241,0.12);
+  background: linear-gradient(180deg, rgba(99,102,241,0.12), rgba(79,70,229,0.08));
+}
+
+.admin-page .recent-leave-card--vacation {
+  border-color: rgba(139, 92, 246, 0.35);
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.22), rgba(99,102,241,0.10));
+}
+
+.admin-page .recent-leave-card--sick {
+  border-color: rgba(249, 115, 22, 0.35);
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.22), rgba(251, 146, 60, 0.10));
+}
+
+.admin-page .recent-leave-card--other {
+  border-color: rgba(14, 165, 233, 0.30);
+  background: linear-gradient(180deg, rgba(14, 165, 233, 0.20), rgba(59, 130, 246, 0.10));
+}
+
+.admin-page .recent-leave-card__top,
+.admin-page .recent-leave-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-page .recent-leave-card__name {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.admin-page .recent-leave-card__type {
+  font-size: 12px;
+  color: #c7d2fe;
+  text-transform: capitalize;
+}
+
+.admin-page .recent-leave-card__meta {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #dbeafe;
+}
+
 .admin-page .card {
   background: #0f0f0f;
   border-radius: 12px;
@@ -209,20 +263,6 @@
   cursor: not-allowed;
 }
 
-.admin-page .recent-leave .card-box ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.admin-page .recent-leave .card-box li {
-  background: linear-gradient(180deg, rgba(99,102,241,0.12), rgba(79,70,229,0.08));
-  padding: 12px;
-  border-radius: 8px;
-  margin-bottom: 10px;
-  color: #eef2ff;
-  border: 1px solid rgba(99,102,241,0.08);
-}
 
 /* Announcement History Modal */
 .announcement-history-modal {

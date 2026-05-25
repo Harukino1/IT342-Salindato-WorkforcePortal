@@ -23,6 +23,12 @@ const AdminDashboard = () => {
   const [editingAnnouncement, setEditingAnnouncement] = useState(null);
   const [editContent, setEditContent] = useState('');
   const [recentLeaveRequests, setRecentLeaveRequests] = useState([]);
+  const [dashboardStats, setDashboardStats] = useState({
+    totalEmployees: 0,
+    presentToday: 0,
+    leaveApprovals: 0,
+    lateEmployees: 0,
+  });
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1_000);
@@ -32,26 +38,53 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (!token) return;
 
-    const fetchRecentLeaveRequests = async () => {
+    const fetchDashboardData = async () => {
       try {
-        const response = await axios.get('http://localhost:8080/api/leave-requests', {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
+        const [attendanceResponse, leaveResponse] = await Promise.all([
+          axios.get('http://localhost:8080/api/attendance/admin/overview', {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }),
+          axios.get('http://localhost:8080/api/leave-requests', {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }),
+        ]);
 
-        const sortedRecentLeaves = [...(response.data || [])]
+        const attendanceStats = Array.isArray(attendanceResponse.data?.stats) ? attendanceResponse.data.stats : [];
+        const totalEmployees = Number(attendanceResponse.data?.totalMembers) || 0;
+        const absentCount = Number(attendanceStats.find((stat) => stat.title === 'Absent')?.value) || 0;
+        const lateCount = Number(attendanceStats.find((stat) => stat.title === 'Late')?.value) || 0;
+        const presentToday = Math.max(0, totalEmployees - absentCount);
+
+        const leaveRequests = Array.isArray(leaveResponse.data) ? leaveResponse.data : [];
+        const pendingLeaves = leaveRequests.filter((leave) => String(leave.status || '').trim().toUpperCase() === 'PENDING').length;
+        const sortedRecentLeaves = [...leaveRequests]
           .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
           .slice(0, 3);
 
+        setDashboardStats({
+          totalEmployees,
+          presentToday,
+          leaveApprovals: pendingLeaves,
+          lateEmployees: lateCount,
+        });
         setRecentLeaveRequests(sortedRecentLeaves);
       } catch (error) {
-        console.error('Error fetching recent leave requests:', error);
+        console.error('Error fetching dashboard stats:', error);
+        setDashboardStats({
+          totalEmployees: 0,
+          presentToday: 0,
+          leaveApprovals: 0,
+          lateEmployees: 0,
+        });
         setRecentLeaveRequests([]);
       }
     };
 
-    fetchRecentLeaveRequests();
+    fetchDashboardData();
   }, [token]);
 
   const fetchMyAnnouncements = async () => {
@@ -256,6 +289,13 @@ const AdminDashboard = () => {
     return `${numericDays} Day${numericDays === 1 ? '' : 's'} of Leave`;
   };
 
+  const statCards = [
+    { title: 'Total Employees', value: dashboardStats.totalEmployees },
+    { title: 'Present Today', value: dashboardStats.presentToday },
+    { title: 'Leave Approvals', value: dashboardStats.leaveApprovals },
+    { title: 'Late Employees', value: dashboardStats.lateEmployees },
+  ];
+
   return (
     <div className="dashboard admin-page">
       {/* Logout Confirmation Modal */}
@@ -424,22 +464,14 @@ const AdminDashboard = () => {
 
         <section className="content-stack admin-stats-stack">
           <div className="stats-row">
-            <div className="stat-card">
-              <div className="stat-title">Total Employees</div>
-              <div className="stat-value">123</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-title">Present Today</div>
-              <div className="stat-value">99</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-title">Leave Approvals</div>
-              <div className="stat-value">4 pending</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-title">Late Employees</div>
-              <div className="stat-value">7 late this month</div>
-            </div>
+            {statCards.map((stat) => (
+              <div key={stat.title} className="stat-card">
+                <div className="stat-title">{stat.title}</div>
+                <div className="stat-value">
+                  {stat.title === 'Leave Approvals' ? `${stat.value} pending` : stat.value}
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="content-row bottom-row">

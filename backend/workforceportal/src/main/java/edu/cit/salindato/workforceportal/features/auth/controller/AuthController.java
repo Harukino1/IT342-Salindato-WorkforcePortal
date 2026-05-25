@@ -160,8 +160,22 @@ public class AuthController {
 
             String avatarUrl = null;
             if (avatar != null && !avatar.isEmpty()) {
-                // Save uploaded file to resources/static/uploads
-                String uploadsDir = "src/main/resources/static/uploads";
+                // Validate content type and size to avoid saving non-images or huge files
+                String contentType = avatar.getContentType();
+                long maxBytes = 5L * 1024 * 1024; // 5 MB limit
+                if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("message", "Uploaded file must be an image");
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+                }
+                if (avatar.getSize() > maxBytes) {
+                    Map<String, String> error = new HashMap<>();
+                    error.put("message", "Uploaded file is too large (max 5 MB)");
+                    return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(error);
+                }
+
+                // Save uploaded file to an external uploads directory (not inside the jar)
+                String uploadsDir = System.getProperty("user.dir") + File.separator + "uploads";
                 File dir = new File(uploadsDir);
                 if (!dir.exists()) {
                     boolean created = dir.mkdirs();
@@ -171,6 +185,7 @@ public class AuthController {
                         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
                     }
                 }
+
                 String ext = "";
                 String original = avatar.getOriginalFilename();
                 if (original != null && original.contains(".")) {
@@ -180,10 +195,11 @@ public class AuthController {
                 File dest = new File(dir, filename);
                 try {
                     avatar.transferTo(dest);
+                    // Use /uploads/ path; make sure static resource handler serves this directory
                     avatarUrl = "/uploads/" + filename;
                 } catch (IOException ioe) {
                     Map<String, String> error = new HashMap<>();
-                    error.put("message", "Failed to save avatar");
+                    error.put("message", "Failed to save avatar: " + ioe.getMessage());
                     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
                 }
             }

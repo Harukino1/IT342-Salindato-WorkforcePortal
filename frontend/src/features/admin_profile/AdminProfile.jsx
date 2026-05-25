@@ -95,6 +95,16 @@ export default function AdminProfile() {
   const handleAvatarChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (!file.type || !file.type.startsWith('image/')) {
+        setFormError('Please select a valid image file');
+        return;
+      }
+      const maxBytes = 5 * 1024 * 1024; // 5MB
+      if (file.size > maxBytes) {
+        setFormError('Image is too large (max 5 MB)');
+        return;
+      }
+
       const reader = new FileReader();
       reader.onloadend = () => {
         setAvatarPreview(reader.result);

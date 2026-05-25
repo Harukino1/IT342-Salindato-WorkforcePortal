@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
+import axios from 'axios';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/useAuth';
-import { formatDateTime } from '../../shared/utils/utils';
+import {
+  calculateAttendanceDurations,
+  formatDate,
+  formatDateTime,
+  formatDurationHM,
+  formatTime,
+  parseBackendDate,
+} from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css';
 import '../admin_dashboard/AdminDashboard.css';
 import './AdminAttendance.css';
@@ -16,31 +24,91 @@ const NAV_ITEMS = [
 
 const AdminAttendance = () => {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, token } = useAuth();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [memberAttendance, setMemberAttendance] = useState([]);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1_000);
     return () => clearInterval(timer);
   }, []);
 
-  const stats = [
-    { title: 'Present', value: 93 },
-    { title: 'Absent', value: 12 },
-    { title: 'Late', value: 7 },
-    { title: 'Clocked-in', value: '102 of 123' },
-  ];
+  useEffect(() => {
+    const fetchAdminAttendance = async () => {
+      if (!token) {
+        navigate('/');
+        return;
+      }
 
-  const rows = new Array(20).fill(0).map((_, i) => ({
-    id: i + 1,
-    name: `Employee ${i + 1}`,
-    date: '2026-02-26',
-    clockIn: '08:45',
-    clockOut: '17:05',
-    hours: '8:20',
-    status: i % 6 === 0 ? 'Late' : 'Present',
-  }));
+      try {
+        const response = await axios.get('http://localhost:8080/api/attendance/admin/overview', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        setMemberAttendance(Array.isArray(response.data?.members) ? response.data.members : []);
+      } catch (error) {
+        console.error('Error fetching admin attendance:', error);
+        navigate('/admin-dashboard');
+      }
+    };
+
+    fetchAdminAttendance();
+  }, [navigate, token]);
+
+  const rows = memberAttendance.map((member, index) => {
+    const statusValue = String(member?.status || '').trim();
+    const statusKey = statusValue.toLowerCase();
+    const clockInDate = parseBackendDate(member?.clockIn);
+    const isClockedIn = statusKey === 'clocked-in' || statusKey === 'on_break' || (!member?.clockOut && Boolean(clockInDate));
+    const attendanceDurations = isClockedIn ? calculateAttendanceDurations(member, currentTime) : null;
+    let status = 'Absent';
+
+    if (clockInDate) {
+      if (isClockedIn) {
+        status = 'Clocked-in';
+      } else {
+        const clockInMinutes = clockInDate.getHours() * 60 + clockInDate.getMinutes();
+        status = clockInMinutes >= 10 * 60 ? 'Late' : 'Present';
+      }
+    }
+
+    const hoursValue = isClockedIn
+      ? formatDurationHM(Math.floor((attendanceDurations?.workedSeconds || 0) / 60))
+      : member?.hours != null
+        ? formatDurationHM(Math.floor(Number(member.hours) * 60))
+        : '-';
+
+    return {
+      id: member?.id || index + 1,
+      name: member?.name || member?.email || 'Member',
+      date: member?.date ? formatDate(member.date) : '-',
+      clockIn: formatTime(member?.clockIn),
+      clockOut: formatTime(member?.clockOut),
+      hours: hoursValue,
+      status,
+    };
+  });
+
+  const stats = rows.reduce(
+    (acc, row) => {
+      if (row.status === 'Present') acc.present += 1;
+      else if (row.status === 'Absent') acc.absent += 1;
+      else if (row.status === 'Late') acc.late += 1;
+      else if (row.status === 'Clocked-in') acc.clockedIn += 1;
+      return acc;
+    },
+    { present: 0, absent: 0, late: 0, clockedIn: 0 }
+  );
+
+  const statCards = [
+    { title: 'Present', value: stats.present },
+    { title: 'Absent', value: stats.absent },
+    { title: 'Late', value: stats.late },
+    { title: 'Clocked-in', value: stats.clockedIn },
+  ];
 
   const location = useLocation();
 
@@ -117,7 +185,7 @@ const AdminAttendance = () => {
 
         <section className="content-stack admin-stats-stack">
           <div className="stats-row">
-            {stats.map((s, idx) => (
+            {statCards.map((s, idx) => (
               <div key={idx} className="stat-card">
                 <div className="stat-title">{s.title}</div>
                 <div className="stat-value">{s.value}</div>

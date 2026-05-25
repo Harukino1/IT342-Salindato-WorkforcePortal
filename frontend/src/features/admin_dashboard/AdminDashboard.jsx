@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
-import { formatDateTime } from '../../shared/utils/utils';
+import { formatDateTime, getStatusBadgeClass } from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css'; // reuse base dashboard styles
 import './AdminDashboard.css';
 
@@ -22,11 +22,70 @@ const AdminDashboard = () => {
   const [myAnnouncements, setMyAnnouncements] = useState([]);
   const [editingAnnouncement, setEditingAnnouncement] = useState(null);
   const [editContent, setEditContent] = useState('');
+  const [recentLeaveRequests, setRecentLeaveRequests] = useState([]);
+  const [dashboardStats, setDashboardStats] = useState({
+    totalEmployees: 0,
+    presentToday: 0,
+    leaveApprovals: 0,
+    lateEmployees: 0,
+  });
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1_000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const fetchDashboardData = async () => {
+      try {
+        const [attendanceResponse, leaveResponse] = await Promise.all([
+          axios.get('http://localhost:8080/api/attendance/admin/overview', {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }),
+          axios.get('http://localhost:8080/api/leave-requests', {
+            headers: {
+              Authorization: `Bearer ${token}`
+            }
+          }),
+        ]);
+
+        const attendanceStats = Array.isArray(attendanceResponse.data?.stats) ? attendanceResponse.data.stats : [];
+        const totalEmployees = Number(attendanceResponse.data?.totalMembers) || 0;
+        const absentCount = Number(attendanceStats.find((stat) => stat.title === 'Absent')?.value) || 0;
+        const lateCount = Number(attendanceStats.find((stat) => stat.title === 'Late')?.value) || 0;
+        const presentToday = Math.max(0, totalEmployees - absentCount);
+
+        const leaveRequests = Array.isArray(leaveResponse.data) ? leaveResponse.data : [];
+        const pendingLeaves = leaveRequests.filter((leave) => String(leave.status || '').trim().toUpperCase() === 'PENDING').length;
+        const sortedRecentLeaves = [...leaveRequests]
+          .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0))
+          .slice(0, 3);
+
+        setDashboardStats({
+          totalEmployees,
+          presentToday,
+          leaveApprovals: pendingLeaves,
+          lateEmployees: lateCount,
+        });
+        setRecentLeaveRequests(sortedRecentLeaves);
+      } catch (error) {
+        console.error('Error fetching dashboard stats:', error);
+        setDashboardStats({
+          totalEmployees: 0,
+          presentToday: 0,
+          leaveApprovals: 0,
+          lateEmployees: 0,
+        });
+        setRecentLeaveRequests([]);
+      }
+    };
+
+    fetchDashboardData();
+  }, [token]);
 
   const fetchMyAnnouncements = async () => {
     try {
@@ -210,6 +269,33 @@ const AdminDashboard = () => {
     setShowLogoutConfirm(false);
   };
 
+  const getLeaveTypeTheme = (type) => {
+    const normalized = String(type || '').trim().toLowerCase();
+    if (normalized === 'vacation') return 'vacation';
+    if (normalized === 'sick') return 'sick';
+    return 'other';
+  };
+
+  const formatLeaveType = (type) => {
+    const normalized = String(type || '').trim();
+    if (!normalized) return 'Other';
+    return normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
+  };
+
+  const formatLeaveDays = (days) => {
+    if (days === null || days === undefined || days === '') return '-';
+    const numericDays = Number(days);
+    if (Number.isNaN(numericDays)) return '-';
+    return `${numericDays} Day${numericDays === 1 ? '' : 's'} of Leave`;
+  };
+
+  const statCards = [
+    { title: 'Total Employees', value: dashboardStats.totalEmployees },
+    { title: 'Present Today', value: dashboardStats.presentToday },
+    { title: 'Leave Approvals', value: dashboardStats.leaveApprovals },
+    { title: 'Late Employees', value: dashboardStats.lateEmployees },
+  ];
+
   return (
     <div className="dashboard admin-page">
       {/* Logout Confirmation Modal */}
@@ -373,28 +459,19 @@ const AdminDashboard = () => {
               <br />
               <span>{user?.lastName}, {user?.firstName}</span>
             </h1>
-            <div className="admin-badge">ADMIN</div>
           </div>
         </section>
 
         <section className="content-stack admin-stats-stack">
           <div className="stats-row">
-            <div className="stat-card">
-              <div className="stat-title">Total Employees</div>
-              <div className="stat-value">123</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-title">Present Today</div>
-              <div className="stat-value">99</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-title">Leave Approvals</div>
-              <div className="stat-value">4 pending</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-title">Late Employees</div>
-              <div className="stat-value">7 late this month</div>
-            </div>
+            {statCards.map((stat) => (
+              <div key={stat.title} className="stat-card">
+                <div className="stat-title">{stat.title}</div>
+                <div className="stat-value">
+                  {stat.title === 'Leave Approvals' ? `${stat.value} pending` : stat.value}
+                </div>
+              </div>
+            ))}
           </div>
 
           <div className="content-row bottom-row">
@@ -444,12 +521,28 @@ const AdminDashboard = () => {
 
             <div className="card recent-leave">
               <h3>Recent Leave Request</h3>
-              <div className="card-box">
-                <ul>
-                  <li>John Smith — 2 days (Pending)</li>
-                  <li>Mary Johnson — 1 day (Approved)</li>
-                  <li>Alex Lee — 3 days (Pending)</li>
-                </ul>
+              <div className="card-box recent-leave-list">
+                {recentLeaveRequests.length > 0 ? (
+                  recentLeaveRequests.map((leave) => {
+                    const leaveTheme = getLeaveTypeTheme(leave.type || leave.leaveType);
+
+                    return (
+                      <div key={leave.id} className={`recent-leave-card recent-leave-card--${leaveTheme}`}>
+                        <div className="recent-leave-card__top">
+                          <span className="recent-leave-card__name">{leave.employee || 'Unknown'}</span>
+                          <span className="recent-leave-card__type">{formatLeaveType(leave.type || leave.leaveType)}</span>
+                        </div>
+
+                        <div className="recent-leave-card__meta">
+                          <span>{formatLeaveDays(leave.totalDays)}</span>
+                          <span className={getStatusBadgeClass(leave.status)}>{leave.status || 'PENDING'}</span>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div style={{ color: '#9ca3af' }}>No leave requests found.</div>
+                )}
               </div>
             </div>
           </div>

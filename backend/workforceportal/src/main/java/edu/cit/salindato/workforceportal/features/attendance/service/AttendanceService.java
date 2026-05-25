@@ -5,15 +5,20 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import edu.cit.salindato.workforceportal.features.attendance.model.Attendance;
-import edu.cit.salindato.workforceportal.features.auth.model.User;
 import edu.cit.salindato.workforceportal.features.attendance.repository.AttendanceRepository;
+import edu.cit.salindato.workforceportal.features.auth.model.User;
+import edu.cit.salindato.workforceportal.features.auth.repository.UserRepository;
 import edu.cit.salindato.workforceportal.features.auth.service.AuthService;
 
 @Service
@@ -24,6 +29,9 @@ public class AttendanceService {
 
     @Autowired
     private AuthService authService;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Transactional
     public Attendance clockIn(String token) {
@@ -114,10 +122,97 @@ public class AttendanceService {
         return attendanceRepository.findFirstByUserIdAndClockOutIsNullOrderByClockInDesc(user.getId()).isPresent();
     }
 
+    public Map<String, Object> getAdminAttendanceOverview(String token) {
+        User currentUser = authService.getCurrentUser(token);
+        if (!isAdminRole(currentUser.getRole())) {
+            throw new RuntimeException("Unauthorized access");
+        }
+
+        List<User> members = userRepository.findByStatusIgnoreCaseAndRoleIgnoreCaseOrderByFirstNameAscLastNameAsc("ACTIVE", "Member");
+        List<Map<String, Object>> rows = new ArrayList<>();
+
+        long presentCount = 0;
+        long absentCount = 0;
+        long lateCount = 0;
+        long clockedInCount = 0;
+
+        for (User member : members) {
+            Attendance latestAttendance = attendanceRepository.findFirstByUserIdOrderByClockInDesc(member.getId()).orElse(null);
+            Map<String, Object> row = new HashMap<>();
+            row.put("id", member.getId());
+            row.put("name", buildDisplayName(member));
+            row.put("email", member.getEmail());
+            row.put("date", latestAttendance != null ? latestAttendance.getDate() : null);
+            row.put("clockIn", latestAttendance != null ? latestAttendance.getClockIn() : null);
+            row.put("clockOut", latestAttendance != null ? latestAttendance.getClockOut() : null);
+            row.put("hours", latestAttendance != null ? latestAttendance.getTotalHours() : null);
+
+            String status = resolveDisplayStatus(latestAttendance);
+            row.put("status", status);
+            rows.add(row);
+
+            switch (status) {
+                case "Present" -> presentCount++;
+                case "Late" -> lateCount++;
+                case "Clocked-in" -> clockedInCount++;
+                default -> absentCount++;
+            }
+        }
+
+        List<Map<String, Object>> stats = new ArrayList<>();
+        stats.add(buildStat("Present", presentCount));
+        stats.add(buildStat("Absent", absentCount));
+        stats.add(buildStat("Late", lateCount));
+        stats.add(buildStat("Clocked-in", clockedInCount));
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("members", rows);
+        response.put("stats", stats);
+        response.put("totalMembers", members.size());
+        return response;
+    }
+
     private Attendance getOpenAttendance(String userId) {
         return attendanceRepository
                 .findFirstByUserIdAndClockOutIsNullOrderByClockInDesc(userId)
                 .orElseThrow(() -> new RuntimeException("No active clock-in found"));
+    }
+
+    private boolean isAdminRole(String role) {
+        if (role == null) {
+            return false;
+        }
+
+        String normalizedRole = role.trim().toLowerCase();
+        return "admin".equals(normalizedRole) || "manager".equals(normalizedRole);
+    }
+
+    private String buildDisplayName(User member) {
+        String firstName = member.getFirstName() != null ? member.getFirstName().trim() : "";
+        String lastName = member.getLastName() != null ? member.getLastName().trim() : "";
+        String fullName = (firstName + " " + lastName).trim();
+        return fullName.isEmpty() ? member.getEmail() : fullName;
+    }
+
+    private String resolveDisplayStatus(Attendance attendance) {
+        if (attendance == null || attendance.getClockIn() == null) {
+            return "Absent";
+        }
+
+        if (attendance.getClockOut() == null) {
+            return "Clocked-in";
+        }
+
+        LocalTime clockInTime = attendance.getClockIn().toLocalTime();
+        LocalTime lateThreshold = LocalTime.of(10, 0);
+        return !clockInTime.isBefore(lateThreshold) ? "Late" : "Present";
+    }
+
+    private Map<String, Object> buildStat(String title, long value) {
+        Map<String, Object> stat = new HashMap<>();
+        stat.put("title", title);
+        stat.put("value", value);
+        return stat;
     }
 
     private int calculateBreakSeconds(LocalDateTime start, LocalDateTime end) {

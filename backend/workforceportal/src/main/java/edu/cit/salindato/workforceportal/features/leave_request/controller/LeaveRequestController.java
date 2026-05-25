@@ -69,6 +69,7 @@ public class LeaveRequestController {
                 m.put("employee", employeeName);
                 m.put("timestamp", lr.getCreatedAt() == null ? "" : lr.getCreatedAt().toString());
                 m.put("type", lr.getLeaveType());
+                m.put("totalDays", lr.getTotalDays());
                 m.put("body", lr.getBody());
                 m.put("status", lr.getStatus());
                 out.add(m);

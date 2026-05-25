@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
+import { formatDateTime } from '../../shared/utils/utils';
 import './Profile.css';
 
 const Profile = () => {
@@ -14,6 +15,7 @@ const Profile = () => {
     const [activeNav, setActiveNav] = useState('profile');
     const [avatarPreview, setAvatarPreview] = useState(null);
     const [formError, setFormError] = useState('');
+    const [currentTime, setCurrentTime] = useState(new Date());
 
     const [formData, setFormData] = useState({
         firstName: '',
@@ -44,6 +46,11 @@ const Profile = () => {
             setLoading(false);
         }
     }, [user]);
+
+    useEffect(() => {
+        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+        return () => clearInterval(timer);
+    }, []);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -242,6 +249,7 @@ const Profile = () => {
                     {/* Page Header */}
                     <div className="page-header">
                         <h1 className="page-title">Profile</h1>
+                        <span className="page-datetime">{formatDateTime(currentTime)}</span>
                     </div>
 
                     {/* Profile Card */}

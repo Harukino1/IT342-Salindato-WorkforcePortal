@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/useAuth';
+import { formatDateTime } from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css';
 import '../admin_dashboard/AdminDashboard.css';
 import '../../features/settings/Setting.css';
@@ -12,6 +13,7 @@ export default function AdminSettings() {
   const [newPassword, setNewPassword] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   const NAV_ITEMS = [
     { id: 'dashboard', label: 'Team Overview' },
@@ -37,6 +39,11 @@ export default function AdminSettings() {
     const t = setTimeout(() => setEnter(true), 10);
     return () => { clearTimeout(t); setEnter(false); };
   }, [location.pathname]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleLogoutClick = () => {
     setShowLogoutConfirm(true);
@@ -95,7 +102,13 @@ export default function AdminSettings() {
 
       <main className={`main ${enter ? 'enter' : ''}`}>
         <div className="content">
-          <div className="page-header"><h1 className="page-title">Settings</h1></div>
+          <div className="page-header admin-page-header">
+            <h1 className="admin-page-title page-title">Settings</h1>
+            <div className="admin-header-meta">
+              <span className="admin-header-tag">Admin</span>
+              <span className="admin-page-datetime">{formatDateTime(currentTime)}</span>
+            </div>
+          </div>
 
           <div className="card settings-card">
             <div className="settings-card__inner">

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/useAuth';
+import { formatDateTime } from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css';
 import '../admin_dashboard/AdminDashboard.css';
 import '../../features/profile/Profile.css';
@@ -11,6 +12,7 @@ export default function AdminProfile() {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   // Static placeholder user (UI-only)
   const [formData, setFormData] = useState({
@@ -43,6 +45,11 @@ export default function AdminProfile() {
     const t = setTimeout(() => setEnter(true), 10);
     return () => { clearTimeout(t); setEnter(false); };
   }, [location.pathname]);
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleLogoutClick = () => {
     setShowLogoutConfirm(true);
@@ -101,7 +108,13 @@ export default function AdminProfile() {
 
       <main className={`main ${enter ? 'enter' : ''}`}>
         <div className="content">
-          <div className="page-header"><h1 className="page-title">Profile</h1></div>
+          <div className="page-header admin-page-header">
+            <h1 className="admin-page-title page-title">Profile</h1>
+            <div className="admin-header-meta">
+              <span className="admin-header-tag">Admin</span>
+              <span className="admin-page-datetime">{formatDateTime(currentTime)}</span>
+            </div>
+          </div>
 
           <div className="profile-card">
             <div className="avatar-section">

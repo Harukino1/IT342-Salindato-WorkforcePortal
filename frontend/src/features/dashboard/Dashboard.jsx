@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
+import { formatDateTime } from '../../shared/utils/utils';
 import './Dashboard.css';
 
 const ACTIVITY_LABELS = {
@@ -61,6 +62,7 @@ const Dashboard = () => {
     const [unreadCount, setUnreadCount] = useState(0);
     const [readAnnouncements, setReadAnnouncements] = useState(new Set());
     const [activityEntries, setActivityEntries] = useState([]);
+    const [currentTime, setCurrentTime] = useState(new Date());
 
     const location = useLocation();
 
@@ -87,6 +89,11 @@ const Dashboard = () => {
         const t = setTimeout(() => setEnter(true), 10);
         return () => clearTimeout(t);
     }, [location.pathname]);
+
+    useEffect(() => {
+        const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+        return () => clearInterval(timer);
+    }, []);
 
     useEffect(() => {
         const fetchAttendanceData = async () => {
@@ -302,6 +309,11 @@ const Dashboard = () => {
             {/* Main */}
             <main className={`main ${enter ? 'enter' : ''}`}>
                 {/* Welcome Header Container */}
+                <div className="page-header">
+                    <h1 className="page-title">Dashboard</h1>
+                    <span className="page-datetime">{formatDateTime(currentTime)}</span>
+                </div>
+
                 <section className="welcome-container">
                     <div className="avatar">👤</div>
                     <div className="welcome-content">

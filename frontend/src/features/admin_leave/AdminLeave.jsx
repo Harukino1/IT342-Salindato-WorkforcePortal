@@ -1,32 +1,36 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/useAuth';
-import { formatDateTime } from '../../shared/utils/utils';
+import axios from 'axios';
+import { formatDateTime, getStatusBadgeClass } from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css';
 import '../admin_dashboard/AdminDashboard.css';
 import './AdminLeave.css';
 
-const sampleRequests = new Array(6).fill(0).map((_, i) => ({
-  id: i + 1,
-  employee: ['John Doe', 'Mary Smith', 'Alex Lee', 'Nina Patel', 'Carlos M.', 'Sophia Z.'][i % 6],
-  timestamp: 'February 26, 2026 | 10:56 PM',
-  type: ['Sick', 'Vacation', 'Other'][i % 3],
-  body: 'I would like to request leave for personal reasons. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Cras eget.',
-}));
+// requests will be loaded from the backend for admins; start empty
 
 export default function AdminLeave() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
-  const [selectedId, setSelectedId] = useState(sampleRequests[0].id);
+  const { logout, token } = useAuth();
+  const [requests, setRequests] = useState([]);
+  const [selectedId, setSelectedId] = useState(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [updatingIds, setUpdatingIds] = useState([]);
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1_000);
     return () => clearInterval(timer);
   }, []);
 
-  const selected = sampleRequests.find(r => r.id === selectedId) || sampleRequests[0];
+  const selected = (requests.find(r => String(r.id) === String(selectedId)) || {
+    id: null,
+    employee: 'No request selected',
+    timestamp: '',
+    type: '-',
+    body: '',
+    status: 'PENDING',
+  });
 
   const NAV_ITEMS = [
     { id: 'dashboard', label: 'Team Overview' },
@@ -39,6 +43,33 @@ export default function AdminLeave() {
   const handleLogoutClick = () => {
     setShowLogoutConfirm(true);
   };
+
+  // Fetch leave requests (attempt to load from backend, fallback to sample data)
+  useEffect(() => {
+    const fetchRequests = async () => {
+      try {
+        const headers = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await axios.get('http://localhost:8080/api/leave-requests', { headers });
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          const normalized = res.data.map(r => ({
+            ...r,
+            id: String(r.id || r._id || r._id),
+            status: r.status || 'PENDING',
+            employee: r.employee || r.user || r.userId || 'Unknown',
+          }));
+          setRequests(normalized);
+          setSelectedId(prev => normalized[0]?.id ?? prev);
+        }
+      } catch (err) {
+        // Keep sample data if server isn't available or endpoint doesn't return company-wide data
+        console.warn('AdminLeave: could not fetch requests', err?.message || err);
+      }
+    };
+
+    fetchRequests();
+    // only run on mount / token change
+  }, [token]);
 
   const handleLogoutConfirm = async () => {
     await logout();
@@ -74,12 +105,42 @@ export default function AdminLeave() {
     else if (id === 'settings') navigate('/admin-settings');
   };
 
+  const setRequestStatusLocal = (id, status) => {
+    setRequests(prev => prev.map(r => (String(r.id) === String(id) ? { ...r, status } : r)));
+  };
+
+  const setUpdating = (id, on) => {
+    setUpdatingIds(prev => (on ? [...prev, String(id)] : prev.filter(x => x !== String(id))));
+  };
+
+  const updateRequestStatus = async (id, status) => {
+    setRequestStatusLocal(id, status);
+    setUpdating(id, true);
+    try {
+      const headers = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      // Try PATCH to resource - backend may not implement this yet. Errors are non-fatal.
+      await axios.patch(`http://localhost:8080/api/leave-requests/${id}`, { status }, { headers });
+    } catch (err) {
+      console.warn('AdminLeave: patch failed', err?.message || err);
+      try {
+        const headers = {};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        await axios.post(`http://localhost:8080/api/leave-requests/${id}/status`, { status }, { headers });
+      } catch (err2) {
+        console.warn('AdminLeave: failed to persist status change', err2?.message || err2);
+      }
+    } finally {
+      setUpdating(id, false);
+    }
+  };
+
   return (
     <div className="dashboard admin-page">
       {/* Logout Confirmation Modal */}
       {showLogoutConfirm && (
         <div className="modal-overlay">
-          <div className="modal-content">
+          <div className="modal-content logout-modal">
             <h3>Confirm Logout</h3>
             <p>Are you sure you want to logout?</p>
             <div className="modal-buttons">
@@ -118,17 +179,23 @@ export default function AdminLeave() {
 
         <section className="content-stack admin-leave-layout">
           <div className="requests-column">
-            <div className="card">
-              <h3>Requests</h3>
-              <div className="card-box requests-list">
-                {sampleRequests.map(r => (
-                  <div key={r.id} className={`request-item ${r.id === selectedId ? 'request-item--active' : ''}`} onClick={() => setSelectedId(r.id)}>
-                    <div className="request-item__title">{r.employee}</div>
-                    <div className="request-item__meta">{r.type}</div>
-                  </div>
-                ))}
+              <div className="card">
+                <h3>Requests</h3>
+                <div className="card-box requests-list">
+                  {requests.length === 0 && (
+                    <div style={{ color: '#818cf8', padding: 16 }}>No leave requests found.</div>
+                  )}
+                  {requests.map(r => (
+                    <div key={r.id} className={`request-item ${String(r.id) === String(selectedId) ? 'request-item--active' : ''}`} onClick={() => setSelectedId(r.id)}>
+                      <div className="request-item__title">{r.subject || '(No subject)'}</div>
+                      <div className="request-item__meta">
+                        <span style={{ marginRight: 8 }}>By: {r.employee || r.user || r.userId || '-'}</span>
+                        {r.status && (<span className={getStatusBadgeClass(r.status)} style={{ marginLeft: 8 }}>{r.status}</span>)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
           </div>
 
           <div className="detail-column">
@@ -137,19 +204,32 @@ export default function AdminLeave() {
               <div className="card-box detail-box">
                 <div className="detail-header">
                   <div>
-                    <strong>{selected.employee}</strong>
-                    <div className="detail-timestamp">{selected.timestamp}</div>
+                    <strong>{selected.subject || '(No subject)'}</strong>
+                    <div className="detail-timestamp">By: {selected.employee || selected.user || selected.userId || 'Unknown'} • {selected.timestamp}</div>
                   </div>
-                  <div className="detail-type">Type: {selected.type}</div>
+                  {/* Type not displayed in admin list per request */}
                 </div>
 
                 <div className="detail-body">
                   <textarea readOnly value={selected.body} />
                 </div>
 
+                <div className="detail-meta">
+                  <span>Status: </span>
+                  {selected.status ? (
+                    <span className={getStatusBadgeClass(selected.status)}>{selected.status}</span>
+                  ) : (
+                    <span className="status-badge__pending">PENDING</span>
+                  )}
+                </div>
+
                 <div className="detail-actions">
-                  <button className="btn btn--reject">Reject</button>
-                  <button className="btn btn--approve">Approve</button>
+                  <button className="btn btn--reject" onClick={() => updateRequestStatus(selected.id, 'REJECTED')} disabled={updatingIds.includes(String(selected.id))}>
+                    {updatingIds.includes(String(selected.id)) && selected.status === 'REJECTED' ? 'Rejecting...' : 'Reject'}
+                  </button>
+                  <button className="btn btn--approve" onClick={() => updateRequestStatus(selected.id, 'APPROVED')} disabled={updatingIds.includes(String(selected.id))}>
+                    {updatingIds.includes(String(selected.id)) && selected.status === 'APPROVED' ? 'Approving...' : 'Approve'}
+                  </button>
                 </div>
               </div>
             </div>

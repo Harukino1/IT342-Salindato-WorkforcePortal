@@ -142,6 +142,15 @@ export default function Leave() {
         }
 
         const { subject, leaveType, startDate, endDate, totalDays, body } = leaveForm;
+        // Require subject and body
+        if (!subject || subject.trim() === '') {
+            setFormError('Subject is required.');
+            return;
+        }
+        if (!body || body.trim() === '') {
+            setFormError('Message body is required.');
+            return;
+        }
         if (!startDate || !endDate) {
             setFormError('Please select both start and end dates.');
             return;
@@ -152,7 +161,7 @@ export default function Leave() {
         }
 
         const payload = {
-            subject: subject || `${leaveType} Leave Request`,
+            subject: subject,
             leaveType,
             startDate, // backend expects ISO date (yyyy-mm-dd)
             endDate,
@@ -186,7 +195,7 @@ export default function Leave() {
         <div className="shell">
             {showLogoutConfirm && (
                 <div className="modal-overlay">
-                    <div className="modal-content">
+                        <div className="modal-content logout-modal">
                         <h3>Confirm Logout</h3>
                         <p>Are you sure you want to logout?</p>
                         <div className="modal-buttons">

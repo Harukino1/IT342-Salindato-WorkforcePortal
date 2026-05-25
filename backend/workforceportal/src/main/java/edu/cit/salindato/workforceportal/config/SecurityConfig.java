@@ -26,6 +26,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()  // Allow auth endpoints
                         .requestMatchers("/api/attendance/**").permitAll()  // Attendance validates Bearer token manually
                         .requestMatchers("/api/leave-requests/**", "/api/leaves/**").permitAll()  // Leave requests validate Bearer token manually
+                        .requestMatchers("/api/announcements/**").permitAll()  // Announcements validates Bearer token manually
                         .anyRequest().authenticated()  // Protect everything else
                 );
 

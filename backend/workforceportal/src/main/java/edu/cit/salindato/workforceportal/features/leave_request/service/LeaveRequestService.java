@@ -3,6 +3,7 @@ package edu.cit.salindato.workforceportal.features.leave_request.service;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -51,5 +52,33 @@ public class LeaveRequestService {
     public List<LeaveRequest> getLeaveRequestsByUser(String token) {
         User user = authService.getCurrentUser(token);
         return leaveRequestRepository.findByUserId(user.getId());
+    }
+
+    public List<LeaveRequest> getAllLeaveRequests(String token) {
+        // Only allow admin/manager roles to list all requests
+        User user = authService.getCurrentUser(token);
+        String role = user.getRole() == null ? "" : user.getRole().toLowerCase();
+        if (!(role.equals("admin") || role.equals("manager"))) {
+            throw new RuntimeException("Unauthorized: requires admin role");
+        }
+        return leaveRequestRepository.findAll();
+    }
+
+    public LeaveRequest updateLeaveRequestStatus(String id, String status, String token) {
+        // Only allow admin/manager roles to update status
+        User user = authService.getCurrentUser(token);
+        String role = user.getRole() == null ? "" : user.getRole().toLowerCase();
+        if (!(role.equals("admin") || role.equals("manager"))) {
+            throw new RuntimeException("Unauthorized: requires admin role");
+        }
+
+        Optional<LeaveRequest> opt = leaveRequestRepository.findById(id);
+        if (opt.isEmpty()) {
+            throw new RuntimeException("Leave request not found");
+        }
+
+        LeaveRequest lr = opt.get();
+        lr.setStatus(status);
+        return leaveRequestRepository.save(lr);
     }
 }

@@ -1,121 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/drawerLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_gradient_dark">
 
-    <!-- ================= SIDEBAR ================= -->
-    <LinearLayout
-        android:id="@+id/sidebar"
-        android:layout_width="140dp"
-        android:layout_height="0dp"
-        android:orientation="vertical"
-        android:background="#0f0f0f"
-        android:paddingTop="30dp"
-        android:paddingBottom="30dp"
-        android:paddingHorizontal="16dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_gradient_dark">
 
-        <!-- App Brand -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Workforce\nPortal"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:textSize="18sp"
-            android:layout_marginBottom="30dp"
-            android:lineHeight="24sp" />
-
-        <!-- Navigation Items -->
-        <TextView
-            android:id="@+id/navDashboard"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Dashboard"
-            android:textColor="#B0B0B0"
-            android:textSize="14sp"
-            android:paddingVertical="12dp"
-            android:paddingHorizontal="12dp"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/navAttendance"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Log Hours"
-            android:textColor="#B0B0B0"
-            android:textSize="14sp"
-            android:paddingVertical="12dp"
-            android:paddingHorizontal="12dp"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/navLeave"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Leave"
-            android:textColor="#B0B0B0"
-            android:textSize="14sp"
-            android:paddingVertical="12dp"
-            android:paddingHorizontal="12dp"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/navProfile"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Profile"
-            android:textColor="#6C63FF"
-            android:textStyle="bold"
-            android:textSize="14sp"
-            android:paddingVertical="12dp"
-            android:paddingHorizontal="12dp"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/navSettings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Settings"
-            android:textColor="#B0B0B0"
-            android:textSize="14sp"
-            android:paddingVertical="12dp"
-            android:paddingHorizontal="12dp"
-            android:layout_marginBottom="12dp" />
-
-        <!-- Spacer to push logout to bottom -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <!-- Logout Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLogout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Logout"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#EF4444"
-            android:textAllCaps="false"
-            android:padding="12dp"
-            app:cornerRadius="10dp" />
-
-    </LinearLayout>
+        <ImageButton
+            android:id="@+id/btnMenu"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="Open menu"
+            android:padding="10dp"
+            android:src="@drawable/ic_menu_24"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
     <!-- ================= MAIN CONTENT ================= -->
     <ScrollView
         android:id="@+id/contentScroll"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:fillViewport="true"
         android:padding="20dp"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnMenu"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toEndOf="@id/sidebar"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
         <LinearLayout
@@ -182,6 +100,11 @@
         </LinearLayout>
 
     </ScrollView>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <include
+        layout="@layout/view_app_drawer"
+        android:layout_gravity="start" />
+
+</androidx.drawerlayout.widget.DrawerLayout>
 

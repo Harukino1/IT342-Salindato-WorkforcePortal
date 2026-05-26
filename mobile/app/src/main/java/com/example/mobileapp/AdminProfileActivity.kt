@@ -2,12 +2,15 @@ package com.example.mobileapp
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
 import com.example.mobileapp.network.RetrofitClient
 import com.google.android.material.button.MaterialButton
@@ -15,6 +18,8 @@ import kotlinx.coroutines.launch
 
 class AdminProfileActivity : AppCompatActivity() {
 
+    private lateinit var drawerLayout: DrawerLayout
+    private lateinit var btnMenu: ImageButton
     private lateinit var navDashboard: TextView
     private lateinit var navAttendance: TextView
     private lateinit var navLeave: TextView
@@ -42,6 +47,8 @@ class AdminProfileActivity : AppCompatActivity() {
     }
 
     private fun initializeViews() {
+        drawerLayout = findViewById(R.id.drawerLayout)
+        btnMenu = findViewById(R.id.btnMenu)
         navDashboard = findViewById(R.id.navDashboard)
         navAttendance = findViewById(R.id.navAttendance)
         navLeave = findViewById(R.id.navLeave)
@@ -52,47 +59,23 @@ class AdminProfileActivity : AppCompatActivity() {
     }
 
     private fun setupNavigation() {
-        setActive(navProfile)
-
-        navDashboard.setOnClickListener {
-            startActivity(Intent(this, AdminDashboardActivity::class.java))
-            finish()
-        }
-
-        navAttendance.setOnClickListener {
-            startActivity(Intent(this, AdminAttendanceActivity::class.java))
-            finish()
-        }
-
-        navLeave.setOnClickListener {
-            startActivity(Intent(this, AdminLeaveActivity::class.java))
-            finish()
-        }
-
-        navProfile.setOnClickListener {
-            setActive(navProfile)
-        }
-
-        navSettings.setOnClickListener {
-            startActivity(Intent(this, AdminSettingsActivity::class.java))
-            finish()
-        }
-
-        btnLogout.setOnClickListener {
-            showLogoutConfirmation()
-        }
-    }
-
-    private fun setActive(activeView: TextView) {
-        val navItems = listOf(navDashboard, navAttendance, navLeave, navProfile, navSettings)
-
-        for (item in navItems) {
-            item.setTextColor(ContextCompat.getColor(this, android.R.color.darker_gray))
-            item.textSize = 14f
-        }
-
-        activeView.setTextColor(ContextCompat.getColor(this, R.color.purple_500))
-        activeView.textSize = 15f
+        DrawerNavigationHelper.bind(
+            drawerLayout = drawerLayout,
+            menuButton = btnMenu,
+            activeItemId = "profile",
+            navDashboard = navDashboard,
+            navAttendance = navAttendance,
+            navLeave = navLeave,
+            navProfile = navProfile,
+            navSettings = navSettings,
+            logoutButton = btnLogout,
+            onDashboard = { startActivity(Intent(this, AdminDashboardActivity::class.java)); finish() },
+            onAttendance = { startActivity(Intent(this, AdminAttendanceActivity::class.java)); finish() },
+            onLeave = { startActivity(Intent(this, AdminLeaveActivity::class.java)); finish() },
+            onProfile = { drawerLayout.closeDrawer(GravityCompat.START) },
+            onSettings = { startActivity(Intent(this, AdminSettingsActivity::class.java)); finish() },
+            onLogout = { showLogoutConfirmation() },
+        )
     }
 
     private fun loadAdminProfile(token: String) {

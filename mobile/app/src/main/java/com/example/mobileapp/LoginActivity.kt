@@ -105,10 +105,16 @@ class LoginActivity : AppCompatActivity() {
                 if (response.isSuccessful) {
                     val authResponse = response.body()
                     val token = authResponse?.token
+                    val role = authResponse?.role ?: "member"
 
                     getSharedPreferences("app_prefs", MODE_PRIVATE)
                         .edit()
                         .putString("auth_token", token)
+                        .putString("user_role", role)
+                        .putString("user_id", authResponse?.userId)
+                        .putString("user_email", authResponse?.email)
+                        .putString("user_first_name", authResponse?.firstName)
+                        .putString("user_last_name", authResponse?.lastName)
                         .apply()
 
                     Toast.makeText(this@LoginActivity, "Login Successful", Toast.LENGTH_SHORT).show()

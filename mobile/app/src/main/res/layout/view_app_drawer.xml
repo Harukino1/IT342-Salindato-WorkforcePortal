@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="280dp"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#0f0f0f"
+    android:paddingTop="32dp"
+    android:paddingBottom="24dp"
+    android:paddingHorizontal="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="28dp"
+        android:text="WorkForce\nPortal"
+        android:textColor="#FFFFFF"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:lineHeight="28sp"
+        android:gravity="center" />
+
+    <TextView
+        android:id="@+id/navDashboard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="@android:color/transparent"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp"
+        android:text="Dashboard"
+        android:textColor="#B0B0B0"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/navAttendance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="@android:color/transparent"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp"
+        android:text="Log Hours"
+        android:textColor="#B0B0B0"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/navLeave"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="@android:color/transparent"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp"
+        android:text="Leave"
+        android:textColor="#B0B0B0"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/navProfile"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="@android:color/transparent"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp"
+        android:text="Profile"
+        android:textColor="#B0B0B0"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/navSettings"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="@android:color/transparent"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp"
+        android:text="Settings"
+        android:textColor="#B0B0B0"
+        android:textSize="15sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLogout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="#EF4444"
+        android:text="Logout"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        app:cornerRadius="12dp" />
+
+</LinearLayout>
+
+

@@ -8,6 +8,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.mobileapp.network.RetrofitClient
 import com.google.android.material.button.MaterialButton
@@ -87,11 +88,11 @@ class AdminSettingsActivity : AppCompatActivity() {
         val navItems = listOf(navDashboard, navAttendance, navLeave, navProfile, navSettings)
 
         for (item in navItems) {
-            item.setTextColor(resources.getColor(android.R.color.darker_gray))
+            item.setTextColor(ContextCompat.getColor(this, android.R.color.darker_gray))
             item.textSize = 14f
         }
 
-        activeView.setTextColor(resources.getColor(R.color.purple_500))
+        activeView.setTextColor(ContextCompat.getColor(this, R.color.purple_500))
         activeView.textSize = 15f
     }
 
@@ -110,7 +111,7 @@ class AdminSettingsActivity : AppCompatActivity() {
 
         val monitorText = TextView(this)
         monitorText.text = "System Monitoring"
-        monitorText.textColor = resources.getColor(android.R.color.white)
+        monitorText.setTextColor(ContextCompat.getColor(this, android.R.color.white))
         monitorText.textSize = 16f
         monitorText.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         monitorLayout.addView(monitorText)
@@ -134,7 +135,7 @@ class AdminSettingsActivity : AppCompatActivity() {
 
         val emailText = TextView(this)
         emailText.text = "Send Email Reports"
-        emailText.textColor = resources.getColor(android.R.color.white)
+        emailText.setTextColor(ContextCompat.getColor(this, android.R.color.white))
         emailText.textSize = 16f
         emailText.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         emailLayout.addView(emailText)

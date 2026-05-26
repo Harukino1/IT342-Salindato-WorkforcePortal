@@ -7,6 +7,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.mobileapp.network.RetrofitClient
 import com.google.android.material.button.MaterialButton
@@ -112,11 +113,11 @@ class AttendanceActivity : AppCompatActivity() {
         val navItems = listOf(navDashboard, navAttendance, navLeave, navProfile, navSettings)
 
         for (item in navItems) {
-            item.setTextColor(resources.getColor(android.R.color.darker_gray))
+            item.setTextColor(ContextCompat.getColor(this, android.R.color.darker_gray))
             item.textSize = 14f
         }
 
-        activeView.setTextColor(resources.getColor(R.color.purple_500))
+        activeView.setTextColor(ContextCompat.getColor(this, R.color.purple_500))
         activeView.textSize = 15f
     }
 
@@ -133,7 +134,7 @@ class AttendanceActivity : AppCompatActivity() {
                     attendanceResponse?.records?.forEach { record ->
                         val recordView = TextView(this@AttendanceActivity)
                         recordView.text = "Clock In: ${record.clockIn ?: "N/A"}\nClock Out: ${record.clockOut ?: "N/A"}"
-                        recordView.textColor = resources.getColor(android.R.color.white)
+                        recordView.setTextColor(ContextCompat.getColor(this@AttendanceActivity, android.R.color.white))
                         recordView.setPadding(10, 10, 10, 10)
                         attendanceContainer.addView(recordView)
                     }

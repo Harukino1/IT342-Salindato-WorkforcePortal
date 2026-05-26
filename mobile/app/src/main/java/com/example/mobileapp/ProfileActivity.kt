@@ -8,6 +8,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.mobileapp.network.RetrofitClient
 import com.example.mobileapp.network.model.UserProfile
@@ -98,11 +99,11 @@ class ProfileActivity : AppCompatActivity() {
         val navItems = listOf(navDashboard, navAttendance, navLeave, navProfile, navSettings)
 
         for (item in navItems) {
-            item.setTextColor(resources.getColor(android.R.color.darker_gray))
+            item.setTextColor(ContextCompat.getColor(this, android.R.color.darker_gray))
             item.textSize = 14f
         }
 
-        activeView.setTextColor(resources.getColor(R.color.purple_500))
+        activeView.setTextColor(ContextCompat.getColor(this, R.color.purple_500))
         activeView.textSize = 15f
     }
 
@@ -128,21 +129,21 @@ class ProfileActivity : AppCompatActivity() {
 
         val nameView = TextView(this)
         nameView.text = "Name: ${profile.firstName} ${profile.lastName}"
-        nameView.textColor = resources.getColor(android.R.color.white)
+        nameView.setTextColor(ContextCompat.getColor(this, android.R.color.white))
         nameView.textSize = 16f
         nameView.setPadding(10, 10, 10, 10)
         profileContainer.addView(nameView)
 
         val emailView = TextView(this)
         emailView.text = "Email: ${profile.email}"
-        emailView.textColor = resources.getColor(android.R.color.white)
+        emailView.setTextColor(ContextCompat.getColor(this, android.R.color.white))
         emailView.textSize = 16f
         emailView.setPadding(10, 10, 10, 10)
         profileContainer.addView(emailView)
 
         val roleView = TextView(this)
         roleView.text = "Role: ${profile.role}"
-        roleView.textColor = resources.getColor(android.R.color.white)
+        roleView.setTextColor(ContextCompat.getColor(this, android.R.color.white))
         roleView.textSize = 16f
         roleView.setPadding(10, 10, 10, 10)
         profileContainer.addView(roleView)
@@ -150,7 +151,7 @@ class ProfileActivity : AppCompatActivity() {
         if (!profile.departmentName.isNullOrEmpty()) {
             val deptView = TextView(this)
             deptView.text = "Department: ${profile.departmentName}"
-            deptView.textColor = resources.getColor(android.R.color.white)
+            deptView.setTextColor(ContextCompat.getColor(this, android.R.color.white))
             deptView.textSize = 16f
             deptView.setPadding(10, 10, 10, 10)
             profileContainer.addView(deptView)
@@ -159,7 +160,7 @@ class ProfileActivity : AppCompatActivity() {
         if (!profile.phoneNumber.isNullOrEmpty()) {
             val phoneView = TextView(this)
             phoneView.text = "Phone: ${profile.phoneNumber}"
-            phoneView.textColor = resources.getColor(android.R.color.white)
+            phoneView.setTextColor(ContextCompat.getColor(this, android.R.color.white))
             phoneView.textSize = 16f
             phoneView.setPadding(10, 10, 10, 10)
             profileContainer.addView(phoneView)

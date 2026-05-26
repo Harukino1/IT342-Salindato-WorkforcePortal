@@ -7,6 +7,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.mobileapp.network.RetrofitClient
 import com.google.android.material.button.MaterialButton
@@ -37,7 +38,7 @@ class AdminLeaveActivity : AppCompatActivity() {
 
         initializeViews()
         setupNavigation()
-        loadLeaveRequests(token)
+        loadLeaveRequests()
     }
 
     private fun initializeViews() {
@@ -86,20 +87,20 @@ class AdminLeaveActivity : AppCompatActivity() {
         val navItems = listOf(navDashboard, navAttendance, navLeave, navProfile, navSettings)
 
         for (item in navItems) {
-            item.setTextColor(resources.getColor(android.R.color.darker_gray))
+            item.setTextColor(ContextCompat.getColor(this, android.R.color.darker_gray))
             item.textSize = 14f
         }
 
-        activeView.setTextColor(resources.getColor(R.color.purple_500))
+        activeView.setTextColor(ContextCompat.getColor(this, R.color.purple_500))
         activeView.textSize = 15f
     }
 
-    private fun loadLeaveRequests(token: String) {
+    private fun loadLeaveRequests() {
         lifecycleScope.launch {
             try {
                 val messageView = TextView(this@AdminLeaveActivity)
                 messageView.text = "All Employee Leave Requests"
-                messageView.textColor = resources.getColor(android.R.color.white)
+                messageView.setTextColor(ContextCompat.getColor(this@AdminLeaveActivity, android.R.color.white))
                 messageView.setPadding(10, 10, 10, 10)
                 leaveContainer.addView(messageView)
 

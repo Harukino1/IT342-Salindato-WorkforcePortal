@@ -8,10 +8,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.mobileapp.network.RetrofitClient
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.launch
+import kotlin.jvm.java
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -87,11 +89,11 @@ class SettingsActivity : AppCompatActivity() {
         val navItems = listOf(navDashboard, navAttendance, navLeave, navProfile, navSettings)
 
         for (item in navItems) {
-            item.setTextColor(resources.getColor(android.R.color.darker_gray))
+            item.setTextColor(ContextCompat.getColor(this, android.R.color.darker_gray))
             item.textSize = 14f
         }
 
-        activeView.setTextColor(resources.getColor(R.color.purple_500))
+        activeView.setTextColor(ContextCompat.getColor(this, R.color.purple_500))
         activeView.textSize = 15f
     }
 
@@ -110,7 +112,7 @@ class SettingsActivity : AppCompatActivity() {
 
         val privacyText = TextView(this)
         privacyText.text = "Private Account"
-        privacyText.textColor = resources.getColor(android.R.color.white)
+        privacyText.setTextColor(ContextCompat.getColor(this, android.R.color.white))
         privacyText.textSize = 16f
         privacyText.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         privacyLayout.addView(privacyText)
@@ -134,7 +136,7 @@ class SettingsActivity : AppCompatActivity() {
 
         val notifText = TextView(this)
         notifText.text = "Enable Notifications"
-        notifText.textColor = resources.getColor(android.R.color.white)
+        notifText.setTextColor(ContextCompat.getColor(this, android.R.color.white))
         notifText.textSize = 16f
         notifText.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         notifLayout.addView(notifText)
@@ -158,7 +160,7 @@ class SettingsActivity : AppCompatActivity() {
 
         val emailText = TextView(this)
         emailText.text = "Email Notifications"
-        emailText.textColor = resources.getColor(android.R.color.white)
+        emailText.setTextColor(ContextCompat.getColor(this, android.R.color.white))
         emailText.textSize = 16f
         emailText.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         emailLayout.addView(emailText)

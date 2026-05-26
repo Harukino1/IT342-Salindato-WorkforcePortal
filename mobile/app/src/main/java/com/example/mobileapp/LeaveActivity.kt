@@ -1,6 +1,5 @@
 package com.example.mobileapp
 
-import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
 import android.widget.EditText
@@ -9,14 +8,12 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.mobileapp.network.RetrofitClient
 import com.example.mobileapp.network.model.CreateLeaveRequestPayload
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
 
 class LeaveActivity : AppCompatActivity() {
 
@@ -98,11 +95,11 @@ class LeaveActivity : AppCompatActivity() {
         val navItems = listOf(navDashboard, navAttendance, navLeave, navProfile, navSettings)
 
         for (item in navItems) {
-            item.setTextColor(resources.getColor(android.R.color.darker_gray))
+            item.setTextColor(ContextCompat.getColor(this, android.R.color.darker_gray))
             item.textSize = 14f
         }
 
-        activeView.setTextColor(resources.getColor(R.color.purple_500))
+        activeView.setTextColor(ContextCompat.getColor(this, R.color.purple_500))
         activeView.textSize = 15f
     }
 
@@ -115,7 +112,7 @@ class LeaveActivity : AppCompatActivity() {
                     response.body()?.content?.forEach { request ->
                         val requestView = TextView(this@LeaveActivity)
                         requestView.text = "${request.leaveType}: ${request.startDate} to ${request.endDate}\nStatus: ${request.status}"
-                        requestView.textColor = resources.getColor(android.R.color.white)
+                        requestView.setTextColor(ContextCompat.getColor(this@LeaveActivity, android.R.color.white))
                         requestView.setPadding(10, 10, 10, 10)
                         leaveContainer.addView(requestView)
                     }
@@ -127,8 +124,8 @@ class LeaveActivity : AppCompatActivity() {
     }
 
     private fun showNewLeaveRequestDialog() {
-        val dialogView = android.widget.LinearLayout(this)
-        dialogView.orientation = android.widget.LinearLayout.VERTICAL
+        val dialogView = LinearLayout(this)
+        dialogView.orientation = LinearLayout.VERTICAL
         dialogView.setPadding(20, 20, 20, 20)
 
         val leaveTypeInput = EditText(this)

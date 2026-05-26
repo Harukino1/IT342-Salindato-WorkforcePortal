@@ -73,6 +73,12 @@ interface ApiService {
         @Query("size") size: Int = 100
     ): Response<AnnouncementPageResponse>
 
+    @POST("api/announcements/create")
+    suspend fun createAnnouncement(
+        @Header("Authorization") token: String,
+        @Body payload: Map<String, String>
+    ): Response<Announcement>
+
     @POST("api/announcements/{id}/read")
     suspend fun markAnnouncementAsRead(
         @Path("id") announcementId: Long,

@@ -37,6 +37,8 @@ export default function Leave() {
         body: '',
     });
     const [formError, setFormError] = useState('');
+    const [selectedLeaveDetail, setSelectedLeaveDetail] = useState(null);
+    const [showLeaveDetail, setShowLeaveDetail] = useState(false);
 
     // Live clock — updates every second
     useEffect(() => {
@@ -189,6 +191,16 @@ export default function Leave() {
         }
     };
 
+    const handleOpenLeaveDetail = (leave) => {
+        setSelectedLeaveDetail(leave);
+        setShowLeaveDetail(true);
+    };
+
+    const handleCloseLeaveDetail = () => {
+        setShowLeaveDetail(false);
+        setSelectedLeaveDetail(null);
+    };
+
     // Do not block rendering with a full-page loader. Show a non-blocking banner inside the main area instead.
 
     return (
@@ -272,6 +284,85 @@ export default function Leave() {
                                 <button className="btn-cancel" type="button" onClick={handleLeaveCancel} disabled={isSubmittingLeave}>Cancel</button>
                                 <button className="btn-confirm" type="button" onClick={handleLeaveSubmit} disabled={isSubmittingLeave}>
                                     {isSubmittingLeave ? 'Submitting...' : 'Submit Leave'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Leave Detail Modal - Read Only */}
+            {showLeaveDetail && selectedLeaveDetail && (
+                <div className="modal-overlay">
+                    <div className="modal-content logout-modal">
+                        <h3>Leave Request Details</h3>
+                        <div>
+                            <div className="modal-form-group">
+                                <label>Subject</label>
+                                <input
+                                    type="text"
+                                    value={selectedLeaveDetail.subject || ''}
+                                    readOnly
+                                    style={{ backgroundColor: '#1a1a1a', cursor: 'default' }}
+                                />
+                            </div>
+
+                            <div className="modal-form-group">
+                                <label>Leave Type</label>
+                                <input
+                                    type="text"
+                                    value={selectedLeaveDetail.leaveType || ''}
+                                    readOnly
+                                    style={{ backgroundColor: '#1a1a1a', cursor: 'default' }}
+                                />
+                            </div>
+
+                            <div className="modal-form-group">
+                                <label>Start Date</label>
+                                <input
+                                    type="date"
+                                    value={selectedLeaveDetail.startDate || ''}
+                                    readOnly
+                                    style={{ backgroundColor: '#1a1a1a', cursor: 'default' }}
+                                />
+                            </div>
+
+                            <div className="modal-form-group">
+                                <label>End Date</label>
+                                <input
+                                    type="date"
+                                    value={selectedLeaveDetail.endDate || ''}
+                                    readOnly
+                                    style={{ backgroundColor: '#1a1a1a', cursor: 'default' }}
+                                />
+                            </div>
+
+                            <div className="modal-total-days">
+                                <span>Total Days:</span> <strong>{selectedLeaveDetail.totalDays || 0}</strong>
+                            </div>
+
+                            <div className="modal-form-group">
+                                <label>Status</label>
+                                <input
+                                    type="text"
+                                    value={selectedLeaveDetail.status || ''}
+                                    readOnly
+                                    style={{ backgroundColor: '#1a1a1a', cursor: 'default' }}
+                                />
+                            </div>
+
+                            <div className="modal-form-group">
+                                <label>Message</label>
+                                <textarea
+                                    value={selectedLeaveDetail.body || ''}
+                                    readOnly
+                                    style={{ backgroundColor: '#1a1a1a', cursor: 'default', minHeight: '100px' }}
+                                />
+                            </div>
+
+                            <div className="modal-buttons">
+                                <button className="btn-confirm" type="button" onClick={handleCloseLeaveDetail}>
+                                    Close
                                 </button>
                             </div>
                         </div>
@@ -364,7 +455,7 @@ export default function Leave() {
                                         </tr>
                                     )}
                                     {pendingRequests.map((request) => (
-                                        <tr key={request.id}>
+                                        <tr key={request.id} onClick={() => handleOpenLeaveDetail(request)} style={{ cursor: 'pointer' }}>
                                             <td>{request.leaveType || "-"}</td>
                                             <td>
                                                 {formatDate(request.startDate)} - {formatDate(request.endDate)}
@@ -406,7 +497,7 @@ export default function Leave() {
                                         </tr>
                                     )}
                                     {recentLeaves.map((leave) => (
-                                        <tr key={leave.id}>
+                                        <tr key={leave.id} onClick={() => handleOpenLeaveDetail(leave)} style={{ cursor: 'pointer' }}>
                                             <td>{leave.leaveType || "-"}</td>
                                             <td>
                                                 {formatDate(leave.startDate)} - {formatDate(leave.endDate)}

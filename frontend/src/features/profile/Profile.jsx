@@ -81,7 +81,8 @@ const Profile = () => {
                 setAvatarPreview(reader.result);
                 setFormData(prev => ({
                     ...prev,
-                    avatar: file
+                    avatar: file,
+                    removeAvatar: false
                 }));
             };
             reader.readAsDataURL(file);
@@ -92,7 +93,8 @@ const Profile = () => {
         setAvatarPreview(null);
         setFormData(prev => ({
             ...prev,
-            avatar: null
+            avatar: null,
+            removeAvatar: true
         }));
     };
 
@@ -127,6 +129,7 @@ const Profile = () => {
                     firstName: formData.firstName,
                     lastName: formData.lastName,
                     phoneNumber: formData.phoneNumber,
+                    removeAvatar: !!formData.removeAvatar
                 };
                 response = await axios.put('http://localhost:8080/api/auth/user/profile', payload, {
                     headers: {

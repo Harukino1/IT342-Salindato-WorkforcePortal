@@ -1,6 +1,7 @@
 package edu.cit.salindato.workforceportal.features.auth.service;
 
 import java.util.Optional;
+import java.io.File;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -131,12 +132,25 @@ public class AuthService {
     }
 
     @Transactional
+    // Backwards-compatible overload: keep original method signature for tests/other callers
     public User updateUserProfile(
             User currentUser,
             String firstName,
             String lastName,
             String phoneNumber,
             String avatarUrl
+    ) {
+        return updateUserProfile(currentUser, firstName, lastName, phoneNumber, avatarUrl, false);
+    }
+
+    @Transactional
+    public User updateUserProfile(
+            User currentUser,
+            String firstName,
+            String lastName,
+            String phoneNumber,
+            String avatarUrl,
+            boolean removeAvatar
     ) {
         if (currentUser == null || currentUser.getId() == null) {
             throw new RuntimeException("Invalid user session");
@@ -162,7 +176,30 @@ public class AuthService {
             user.setPhoneNumber(normalizedPhoneNumber);
         }
 
+        // Handle avatar removal requested explicitly
+        if (removeAvatar) {
+            // delete existing file if present
+            String existing = user.getAvatarUrl();
+            if (existing != null && existing.startsWith("/uploads/")) {
+                String filename = existing.substring("/uploads/".length());
+                File f = new File(System.getProperty("user.dir") + File.separator + "uploads", filename);
+                if (f.exists()) {
+                    f.delete();
+                }
+            }
+            user.setAvatarUrl(null);
+        }
+
+        // If a new avatar URL was provided, set it (also delete previous if different)
         if (normalizedAvatarUrl != null && !normalizedAvatarUrl.isEmpty()) {
+            String existing = user.getAvatarUrl();
+            if (existing != null && existing.startsWith("/uploads/") && !existing.equals(normalizedAvatarUrl)) {
+                String filename = existing.substring("/uploads/".length());
+                File f = new File(System.getProperty("user.dir") + File.separator + "uploads", filename);
+                if (f.exists()) {
+                    f.delete();
+                }
+            }
             user.setAvatarUrl(normalizedAvatarUrl);
         }
 

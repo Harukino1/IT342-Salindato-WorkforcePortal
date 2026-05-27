@@ -108,7 +108,7 @@ export default function AdminProfile() {
       const reader = new FileReader();
       reader.onloadend = () => {
         setAvatarPreview(reader.result);
-        setFormData(prev => ({ ...prev, avatar: file }));
+        setFormData(prev => ({ ...prev, avatar: file, removeAvatar: false }));
       };
       reader.readAsDataURL(file);
     }
@@ -116,7 +116,7 @@ export default function AdminProfile() {
 
   const handleRemoveAvatar = () => {
     setAvatarPreview(null);
-    setFormData(prev => ({ ...prev, avatar: null }));
+    setFormData(prev => ({ ...prev, avatar: null, removeAvatar: true }));
   };
 
   const handleSaveChanges = async () => {
@@ -144,7 +144,8 @@ export default function AdminProfile() {
         const payload = {
           firstName: formData.firstName,
           lastName: formData.lastName,
-          phoneNumber: formData.phoneNumber
+          phoneNumber: formData.phoneNumber,
+          removeAvatar: !!formData.removeAvatar
         };
         response = await axios.put('http://localhost:8080/api/auth/user/profile', payload, {
           headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }

@@ -149,7 +149,8 @@ public class AuthController {
             @RequestPart(value = "firstName", required = false) String firstName,
             @RequestPart(value = "lastName", required = false) String lastName,
             @RequestPart(value = "phoneNumber", required = false) String phoneNumber,
-            @RequestPart(value = "avatar", required = false) MultipartFile avatar
+            @RequestPart(value = "avatar", required = false) MultipartFile avatar,
+            @RequestPart(value = "removeAvatar", required = false) Boolean removeAvatar
     ) {
         try {
             if (token != null && token.startsWith("Bearer ")) {
@@ -204,7 +205,8 @@ public class AuthController {
                 }
             }
 
-            User updated = authService.updateUserProfile(current, firstName, lastName, phoneNumber, avatarUrl);
+                boolean rem = removeAvatar != null && removeAvatar.booleanValue();
+                User updated = authService.updateUserProfile(current, firstName, lastName, phoneNumber, avatarUrl, rem);
 
             Map<String, Object> resp = new HashMap<>();
             resp.put("id", updated.getId());
@@ -237,7 +239,14 @@ public class AuthController {
             String lastName = (String) payload.get("lastName");
             String phoneNumber = (String) payload.get("phoneNumber");
 
-            User updated = authService.updateUserProfile(current, firstName, lastName, phoneNumber, null);
+            boolean removeAvatar = false;
+            if (payload.containsKey("removeAvatar")) {
+                Object v = payload.get("removeAvatar");
+                if (v instanceof Boolean) removeAvatar = (Boolean) v;
+                else removeAvatar = Boolean.parseBoolean(String.valueOf(v));
+            }
+
+            User updated = authService.updateUserProfile(current, firstName, lastName, phoneNumber, null, removeAvatar);
 
             Map<String, Object> resp = new HashMap<>();
             resp.put("id", updated.getId());

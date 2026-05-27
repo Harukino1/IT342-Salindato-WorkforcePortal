@@ -40,6 +40,13 @@ export default function AdminLeave() {
     { id: 'settings', label: 'Settings' },
   ];
 
+  // Helper to display leave type in a friendly format
+  const formatLeaveType = (type) => {
+    const normalized = String(type || '').trim();
+    if (!normalized) return 'Other';
+    return normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
+  };
+
   const handleLogoutClick = () => {
     setShowLogoutConfirm(true);
   };
@@ -217,7 +224,10 @@ export default function AdminLeave() {
                     <strong>{selected.subject || '(No subject)'}</strong>
                     <div className="detail-timestamp">By: {selected.employee || selected.user || selected.userId || 'Unknown'} • {selected.timestamp}</div>
                   </div>
-                  {/* Type not displayed in admin list per request */}
+                  <div className="detail-type">
+                    <span style={{ color: '#cbd5e1', fontSize: 13 }}>Type:</span>
+                    <span style={{ marginLeft: 8, fontWeight: 600 }}>{formatLeaveType(selected.type || selected.leaveType)}</span>
+                  </div>
                 </div>
 
                 <div className="detail-body">

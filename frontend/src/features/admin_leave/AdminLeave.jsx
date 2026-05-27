@@ -44,6 +44,8 @@ export default function AdminLeave() {
     setShowLogoutConfirm(true);
   };
 
+  const location = useLocation();
+
   // Fetch leave requests (attempt to load from backend, fallback to sample data)
   useEffect(() => {
     const fetchRequests = async () => {
@@ -58,8 +60,17 @@ export default function AdminLeave() {
             status: r.status || 'PENDING',
             employee: r.employee || r.user || r.userId || 'Unknown',
           }));
+          // If a request id is provided via query param, attempt to pre-select that
+          const params = new URLSearchParams(location.search || '');
+          const requestedId = params.get('id') || params.get('requestId');
+
           setRequests(normalized);
-          setSelectedId(prev => normalized[0]?.id ?? prev);
+          if (requestedId) {
+            const match = normalized.find(r => String(r.id) === String(requestedId));
+            setSelectedId(match ? match.id : (normalized[0]?.id ?? null));
+          } else {
+            setSelectedId(prev => normalized[0]?.id ?? prev);
+          }
         }
       } catch (err) {
         // Keep sample data if server isn't available or endpoint doesn't return company-wide data
@@ -68,8 +79,8 @@ export default function AdminLeave() {
     };
 
     fetchRequests();
-    // only run on mount / token change
-  }, [token]);
+    // re-run when token or the query string changes (to support pre-select via ?id=...)
+  }, [token, location.search]);
 
   const handleLogoutConfirm = async () => {
     await logout();
@@ -80,7 +91,6 @@ export default function AdminLeave() {
     setShowLogoutConfirm(false);
   };
 
-  const location = useLocation();
 
   const getActiveId = () => {
     const p = location.pathname;

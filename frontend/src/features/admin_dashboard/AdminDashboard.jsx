@@ -534,7 +534,16 @@ const AdminDashboard = () => {
                     const leaveTheme = getLeaveTypeTheme(leave.type || leave.leaveType);
 
                     return (
-                      <div key={leave.id} className={`recent-leave-card recent-leave-card--${leaveTheme}`}>
+                      <div
+                        key={leave.id}
+                        className={`recent-leave-card recent-leave-card--${leaveTheme}`}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => navigate(`/admin-leave?id=${encodeURIComponent(leave.id)}`)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/admin-leave?id=${encodeURIComponent(leave.id)}`); }}
+                        style={{ cursor: 'pointer' }}
+                        title={`Open leave request by ${leave.employee || 'Unknown'}`}
+                      >
                         <div className="recent-leave-card__top">
                           <span className="recent-leave-card__name">{leave.employee || 'Unknown'}</span>
                           <span className="recent-leave-card__type">{formatLeaveType(leave.type || leave.leaveType)}</span>

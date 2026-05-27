@@ -10,6 +10,7 @@ const ACTIVITY_LABELS = {
     BREAK_START: 'Break',
     BREAK_END: 'Break Off',
     CLOCK_OUT: 'Clock Out',
+    LEAVE: 'Leave Approved',
 };
 
 const sameLocalDay = (left, right) => {
@@ -118,7 +119,32 @@ const Dashboard = () => {
                 }) || null;
 
                 setIsClockedIn(Boolean(attendanceResponse.data?.isClockedIn));
-                setActivityEntries(buildActivityEntriesFromRecord(todayRecord));
+                // Build attendance entries from today's record
+                const attendanceEntries = buildActivityEntriesFromRecord(todayRecord);
+
+                // Also fetch leave requests for the current user and include only APPROVED ones
+                let leaveEntries = [];
+                try {
+                    const leaveResp = await axios.get('http://localhost:8080/api/leave-requests/me', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const leaves = Array.isArray(leaveResp.data) ? leaveResp.data : [];
+                    const approved = leaves.filter(l => (l.status || '').toUpperCase() === 'APPROVED');
+                    leaveEntries = approved.map(l => ({
+                        id: `leave-${l.id}`,
+                        type: 'LEAVE',
+                        // createdAt may be present as ISO string; fallback to startDate if missing
+                        timestamp: l.createdAt || l.startDate || new Date().toISOString(),
+                        meta: l,
+                    }));
+                } catch (e) {
+                    // Non-fatal: leave fetching failed — just continue with attendance entries
+                    console.error('Error fetching leave requests for activity log:', e);
+                }
+
+                // Merge attendance and leave entries, newest first
+                const merged = [...attendanceEntries, ...leaveEntries].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                setActivityEntries(merged);
             } catch (error) {
                 console.error('Error fetching attendance data:', error);
             }
@@ -396,6 +422,14 @@ const Dashboard = () => {
                                                         {formatDate(entry.timestamp)}
                                                     </span>
                                                 </div>
+                                                {/* Optional details for leave entries */}
+                                                {entry.type === 'LEAVE' && entry.meta && (
+                                                    <div className="activity-log-item__body">
+                                                        <div className="activity-leave-type">{entry.meta.leaveType || 'Leave'}</div>
+                                                        <div className="activity-leave-subject">{entry.meta.subject || ''}</div>
+                                                        <div className="activity-leave-days">{entry.meta.totalDays ? `${entry.meta.totalDays} day(s)` : ''}</div>
+                                                    </div>
+                                                )}
                                             </li>
                                         ))}
                                     </ul>

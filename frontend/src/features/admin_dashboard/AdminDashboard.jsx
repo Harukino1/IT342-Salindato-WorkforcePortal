@@ -2,13 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
-import { formatDateTime, getStatusBadgeClass } from '../../shared/utils/utils';
+import { formatDateTime, getStatusBadgeClass, resolveAvatarUrl } from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css'; // reuse base dashboard styles
 import './AdminDashboard.css';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
   const { user, logout, token } = useAuth();
+  const avatarSrc = resolveAvatarUrl(user?.avatarUrl);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showConfirmAnnouncement, setShowConfirmAnnouncement] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -452,7 +453,13 @@ const AdminDashboard = () => {
         </section>
 
         <section className="welcome-container admin-profile-card">
-          <div className="avatar">👤</div>
+          <div className="avatar">
+            {avatarSrc ? (
+              <img src={avatarSrc} alt="Profile Avatar" className="avatar-image" />
+            ) : (
+              '👤'
+            )}
+          </div>
           <div className="welcome-content">
             <h1>
               Welcome,

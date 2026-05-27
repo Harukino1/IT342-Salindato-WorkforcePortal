@@ -208,7 +208,7 @@ export default function Leave() {
 
             {showSubmitModal && (
                 <div className="modal-overlay">
-                    <div className="modal-content">
+                    <div className="modal-content logout-modal">
                         <h3>Submit Leave Request</h3>
                         <div>
                             <div className="modal-form-group">

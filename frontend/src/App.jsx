@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import './App.css';
 
 import { AuthProvider } from './shared/context/AuthContext';
@@ -18,10 +18,36 @@ import AdminLeave from './features/admin_leave/AdminLeave';
 import AdminProfile from './features/admin_profile/AdminProfile';
 import AdminSettings from './features/admin_settings/AdminSettings';
 
+function PageTitleManager() {
+  const location = useLocation();
+
+  useEffect(() => {
+    const titles = {
+      '/': 'WorkForce | Login',
+      '/register': 'WorkForce | Register',
+      '/dashboard': 'WorkForce | Dashboard',
+      '/attendance': 'WorkForce | Attendance',
+      '/leave': 'WorkForce | Leave Application',
+      '/profile': 'WorkForce | Profile',
+      '/settings': 'WorkForce | Settings',
+      '/admin-dashboard': 'WorkForce | Admin Dashboard',
+      '/admin-attendance': 'WorkForce | Attendance Log',
+      '/admin-leave': 'WorkForce | Leave Approvals',
+      '/admin-profile': 'WorkForce | Admin Profile',
+      '/admin-settings': 'WorkForce | Admin Settings',
+    };
+
+    document.title = titles[location.pathname] || 'WorkForce';
+  }, [location.pathname]);
+
+  return null;
+}
+
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <PageTitleManager />
         <Routes>
           <Route path="/" element={<Login />} />
           <Route path="/register" element={<Register />} />

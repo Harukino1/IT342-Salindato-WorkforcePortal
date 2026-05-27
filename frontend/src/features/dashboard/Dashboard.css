@@ -211,6 +211,14 @@
   justify-content: center;
   font-size: 40px;
   color: #ffffff;
+  overflow: hidden;
+}
+
+.avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 /* --- Cards --- */

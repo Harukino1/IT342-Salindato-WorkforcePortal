@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
-import { formatDateTime } from '../../shared/utils/utils';
+import { formatDateTime, resolveAvatarUrl } from '../../shared/utils/utils';
 import './Dashboard.css';
 
 const ACTIVITY_LABELS = {
@@ -53,6 +53,7 @@ const buildActivityEntriesFromRecord = (record) => {
 const Dashboard = () => {
     const navigate = useNavigate();
     const { user, token, logout } = useAuth();
+    const avatarSrc = resolveAvatarUrl(user?.avatarUrl);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [isClockedIn, setIsClockedIn] = useState(false);
     const [isClockingIn, setIsClockingIn] = useState(false);
@@ -315,7 +316,13 @@ const Dashboard = () => {
                 </div>
 
                 <section className="welcome-container">
-                    <div className="avatar">👤</div>
+                    <div className="avatar">
+                        {avatarSrc ? (
+                            <img src={avatarSrc} alt="Profile Avatar" className="avatar-image" />
+                        ) : (
+                            '👤'
+                        )}
+                    </div>
                     <div className="welcome-content">
                         <h1>
                             Welcome,<br />

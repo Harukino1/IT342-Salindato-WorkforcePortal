@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
-import { formatDateTime } from '../../shared/utils/utils';
+import { formatDateTime, resolveAvatarUrl } from '../../shared/utils/utils';
 import '../dashboard/Dashboard.css';
 import '../admin_dashboard/AdminDashboard.css';
 import '../../features/profile/Profile.css';
@@ -215,7 +215,7 @@ export default function AdminProfile() {
             <div className="avatar-section">
               <div className="avatar-container">
                 {avatarPreview ? (
-                  <img src={avatarPreview} alt="Profile Avatar" className="avatar-image" />
+                  <img src={resolveAvatarUrl(avatarPreview)} alt="Profile Avatar" className="avatar-image" />
                 ) : (
                   <div className="avatar-placeholder">👤</div>
                 )}

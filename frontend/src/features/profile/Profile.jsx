@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
-import { formatDateTime } from '../../shared/utils/utils';
+import { formatDateTime, resolveAvatarUrl } from '../../shared/utils/utils';
 import './Profile.css';
 
 const Profile = () => {
@@ -280,7 +280,7 @@ const Profile = () => {
                         <div className="avatar-section">
                             <div className="avatar-container">
                                 {avatarPreview ? (
-                                    <img src={avatarPreview} alt="Profile Avatar" className="avatar-image" />
+                                    <img src={resolveAvatarUrl(avatarPreview)} alt="Profile Avatar" className="avatar-image" />
                                 ) : (
                                     <div className="avatar-placeholder">👤</div>
                                 )}

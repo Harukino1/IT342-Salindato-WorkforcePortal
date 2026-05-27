@@ -11,6 +11,26 @@ export function formatDateTime(date) {
     });
 }
 
+const BACKEND_ORIGIN = 'http://localhost:8080';
+
+// eslint-disable-next-line no-unused-vars
+export function resolveAvatarUrl(avatarUrl) {
+    if (!avatarUrl) return null;
+
+    const value = String(avatarUrl).trim();
+    if (!value) return null;
+
+    if (/^(?:https?:)?\/\//i.test(value) || value.startsWith('data:')) {
+        return value;
+    }
+
+    if (value.startsWith('/')) {
+        return `${BACKEND_ORIGIN}${value}`;
+    }
+
+    return `${BACKEND_ORIGIN}/${value.replace(/^\/+/, '')}`;
+}
+
 export function parseBackendDate(value) {
     if (!value) return null;
 

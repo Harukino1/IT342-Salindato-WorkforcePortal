@@ -129,8 +129,12 @@ const Dashboard = () => {
                         headers: { 'Authorization': `Bearer ${token}` }
                     });
                     const leaves = Array.isArray(leaveResp.data) ? leaveResp.data : [];
-                    const approved = leaves.filter(l => (l.status || '').toUpperCase() === 'APPROVED');
-                    leaveEntries = approved.map(l => ({
+                    // Include both approved and rejected leave requests in the activity log
+                    const nonPending = leaves.filter(l => {
+                        const s = (l.status || '').toUpperCase();
+                        return s === 'APPROVED' || s === 'REJECTED';
+                    });
+                    leaveEntries = nonPending.map(l => ({
                         id: `leave-${l.id}`,
                         type: 'LEAVE',
                         // createdAt may be present as ISO string; fallback to startDate if missing
@@ -412,26 +416,41 @@ const Dashboard = () => {
                             <div className="card-box">
                                 {activityEntries.length > 0 ? (
                                     <ul className="activity-log-list">
-                                        {activityEntries.map((entry) => (
-                                            <li key={entry.id} className={`activity-log-item activity-log-item--${entry.type.toLowerCase()}`}>
-                                                <div className="activity-log-item__header">
-                                                    <span className={`activity-log-label-chip activity-log-label-chip--${entry.type.toLowerCase()}`}>
-                                                        {ACTIVITY_LABELS[entry.type] || entry.type}
-                                                    </span>
-                                                    <span className="activity-log-time">
-                                                        {formatDate(entry.timestamp)}
-                                                    </span>
-                                                </div>
-                                                {/* Optional details for leave entries */}
-                                                {entry.type === 'LEAVE' && entry.meta && (
-                                                    <div className="activity-log-item__body">
-                                                        <div className="activity-leave-type">{entry.meta.leaveType || 'Leave'}</div>
-                                                        <div className="activity-leave-subject">{entry.meta.subject || ''}</div>
-                                                        <div className="activity-leave-days">{entry.meta.totalDays ? `${entry.meta.totalDays} day(s)` : ''}</div>
+                                        {activityEntries.map((entry) => {
+                                            // compute label dynamically for leave entries based on status
+                                            let label = ACTIVITY_LABELS[entry.type] || entry.type;
+                                            if (entry.type === 'LEAVE' && entry.meta && entry.meta.status) {
+                                                const s = String(entry.meta.status).trim().toUpperCase();
+                                                if (s === 'APPROVED') label = 'Leave Approved';
+                                                else if (s === 'REJECTED') label = 'Leave Rejected';
+                                                else label = `Leave ${entry.meta.status}`;
+                                            }
+
+                                            const status = entry.meta?.status ? String(entry.meta.status).trim().toUpperCase() : '';
+                                            const statusClass = entry.type === 'LEAVE' && status ? `activity-log-label-chip--${status.toLowerCase()}` : '';
+                                            const itemStatusClass = entry.type === 'LEAVE' && status ? `activity-log-item--${status.toLowerCase()}` : '';
+
+                                            return (
+                                                <li key={entry.id} className={`activity-log-item activity-log-item--${entry.type.toLowerCase()} ${itemStatusClass}`}>
+                                                    <div className="activity-log-item__header">
+                                                        <span className={`activity-log-label-chip activity-log-label-chip--${entry.type.toLowerCase()} ${statusClass}`}>
+                                                            {label}
+                                                        </span>
+                                                        <span className="activity-log-time">
+                                                            {formatDate(entry.timestamp)}
+                                                        </span>
                                                     </div>
-                                                )}
-                                            </li>
-                                        ))}
+                                                    {/* Optional details for leave entries */}
+                                                    {entry.type === 'LEAVE' && entry.meta && (
+                                                        <div className="activity-log-item__body">
+                                                            <div className="activity-leave-type">{entry.meta.leaveType || 'Leave'}</div>
+                                                            <div className="activity-leave-subject">{entry.meta.subject || ''}</div>
+                                                            <div className="activity-leave-days">{entry.meta.totalDays ? `${entry.meta.totalDays} day(s)` : ''}</div>
+                                                        </div>
+                                                    )}
+                                                </li>
+                                            );
+                                        })}
                                     </ul>
                                 ) : (
                                     <p className="activity-empty">No attendance activity logged yet.</p>

@@ -398,14 +398,14 @@ export default function Leave() {
                                     </tr>
                                     </thead>
                                     <tbody>
-                                    {recentLeaves.filter(l => l.status === 'APPROVED').length === 0 && (
+                                    {recentLeaves.length === 0 && (
                                         <tr>
                                             <td colSpan="4" style={{ textAlign: 'center', color: '#818cf8' }}>
-                                                No approved leaves.
+                                                No recent leaves.
                                             </td>
                                         </tr>
                                     )}
-                                    {recentLeaves.filter(l => l.status === 'APPROVED').map((leave) => (
+                                    {recentLeaves.map((leave) => (
                                         <tr key={leave.id}>
                                             <td>{leave.leaveType || "-"}</td>
                                             <td>

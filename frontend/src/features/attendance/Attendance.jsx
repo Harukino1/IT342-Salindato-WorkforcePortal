@@ -306,7 +306,7 @@ export default function Attendance() {
 
             {showClockOutConfirm && (
                 <div className="modal-overlay">
-                    <div className="modal-content">
+                    <div className="modal-content logout-modal">
                         <h3>Confirm Clock Out</h3>
                         <p>Do you want to clock out now?</p>
                         <div className="modal-buttons">

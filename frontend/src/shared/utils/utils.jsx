@@ -13,7 +13,6 @@ export function formatDateTime(date) {
 
 const BACKEND_ORIGIN = 'http://localhost:8080';
 
-// eslint-disable-next-line no-unused-vars
 export function resolveAvatarUrl(avatarUrl) {
     if (!avatarUrl) return null;
 

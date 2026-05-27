@@ -175,10 +175,6 @@ const Login = () => {
 			  />
 			  <label>Remember me</label>
 			</div>
-
-			<button type="button" className="forgot-password">
-			  Forgot password?
-			</button>
 		  </div>
 
 		  <button type="submit" className="login-button">

@@ -316,7 +316,7 @@ const AdminDashboard = () => {
       {/* Announcement Confirmation Modal */}
       {showConfirmAnnouncement && (
         <div className="modal-overlay">
-          <div className="modal-content">
+          <div className="modal-content logout-modal">
             <h3>Confirm Announcement</h3>
             <p>Are you sure you want to post this announcement?</p>
             <div className="modal-buttons">

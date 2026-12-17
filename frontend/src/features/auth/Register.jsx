@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
-import './Register.css';
 
 const Register = () => {
     const [formData, setFormData] = useState({
@@ -105,37 +104,38 @@ const Register = () => {
     };
 
     return (
-        <div className="register-container">
-            <div className="register-form-wrapper">
-                <div className="register-header">
-                    <h2>Create Account</h2>
-                    <p>Fill in the details below</p>
+        <div className="flex min-h-screen items-center justify-center bg-app p-5">
+            <div className="w-full max-w-[520px] animate-auth-in rounded-panel bg-surface px-[60px] py-[50px] shadow-auth-card">
+                <div>
+                    <h2 className="text-center text-[34px] font-bold text-white">Create Account</h2>
+                    <p className="mb-[35px] mt-2.5 text-center text-ink-muted">Fill in the details below</p>
                 </div>
 
                 {/* Display Messages */}
                 {error && (
-                    <div className="alert alert-error">
+                    <div className="mb-5 rounded-control border border-alert-error-border bg-alert-error-bg px-4 py-3 text-sm text-alert-error-ink">
                         ⚠️ {error}
                     </div>
                 )}
 
                 {success && (
-                    <div className="alert alert-success">
+                    <div className="mb-5 rounded-control border border-alert-success-border bg-alert-success-bg px-4 py-3 text-sm text-alert-success-ink">
                         ✅ {success}
                     </div>
                 )}
 
                 {loading && (
-                    <div className="alert" style={{ background: '#fff3cd', color: '#856404' }}>
+                    <div className="mb-5 rounded-control bg-alert-bg px-4 py-3 text-sm text-alert-ink">
                         ⏳ Processing registration...
                     </div>
                 )}
 
                 {/* Email */}
                 <form onSubmit={handleSubmit}>
-                    <div className="form-group">
-                        <label>Email Address</label>
+                    <div className="w-full">
+                        <label className="mb-2.5 block font-semibold text-ink">Email Address</label>
                         <input
+                            className="w-full rounded-card border-2 border-border-base bg-black p-[15px] text-base text-white transition-all duration-300 ease-[ease] placeholder:text-ink-subtle focus:border-accent focus:shadow-auth-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]"
                             type="email"
                             name="email"
                             placeholder="you@example.com"
@@ -147,12 +147,13 @@ const Register = () => {
                     </div>
 
                     {/* Firstname */}
-                    <div className="name-row">
-                        <div className="form-group">
-                            <label>First Name</label>
+                    <div className="flex gap-5">
+                        <div className="w-full">
+                            <label className="mb-2.5 block font-semibold text-ink">First Name</label>
                             <input
-                                type="text"
-                                name="firstName"
+                            className="w-full rounded-card border-2 border-border-base bg-black p-[15px] text-base text-white transition-all duration-300 ease-[ease] placeholder:text-ink-subtle focus:border-accent focus:shadow-auth-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]"
+                            type="text"
+                            name="firstName"
                                 placeholder="John"
                                 value={formData.firstName}
                                 onChange={handleChange}
@@ -162,11 +163,12 @@ const Register = () => {
                         </div>
 
                         {/* Lastname */}
-                        <div className="form-group">
-                            <label>Last Name</label>
+                        <div className="w-full">
+                            <label className="mb-2.5 block font-semibold text-ink">Last Name</label>
                             <input
-                                type="text"
-                                name="lastName"
+                            className="w-full rounded-card border-2 border-border-base bg-black p-[15px] text-base text-white transition-all duration-300 ease-[ease] placeholder:text-ink-subtle focus:border-accent focus:shadow-auth-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]"
+                            type="text"
+                            name="lastName"
                                 placeholder="Doe"
                                 value={formData.lastName}
                                 onChange={handleChange}
@@ -177,9 +179,10 @@ const Register = () => {
                     </div>
 
                     {/* Phone Number */}
-                    <div className="form-group">
-                        <label>Phone Number</label>
+                    <div className="w-full">
+                        <label className="mb-2.5 block font-semibold text-ink">Phone Number</label>
                         <input
+                            className="w-full rounded-card border-2 border-border-base bg-black p-[15px] text-base text-white transition-all duration-300 ease-[ease] placeholder:text-ink-subtle focus:border-accent focus:shadow-auth-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]"
                             type="tel"
                             name="phoneNumber"
                             placeholder="+63 9XX XXX XXXX"
@@ -191,12 +194,13 @@ const Register = () => {
                     </div>
 
                     {/* Password */}
-                    <div className="form-group password-group">
-                        <label>Password</label>
-                        <div className="password-wrapper">
+                    <div className="w-full">
+                        <label className="mb-2.5 block font-semibold text-ink">Password</label>
+                        <div className="relative">
                             <input
-                                type={showPassword ? 'text' : 'password'}
-                                name="password"
+                            className="w-full rounded-card border-2 border-border-base bg-black p-[15px] pr-12 text-base text-white transition-all duration-300 ease-[ease] placeholder:text-ink-subtle focus:border-accent focus:shadow-auth-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]"
+                            type={showPassword ? 'text' : 'password'}
+                            name="password"
                                 placeholder="Create a password (min. 6 characters)"
                                 value={formData.password}
                                 onChange={handleChange}
@@ -206,7 +210,7 @@ const Register = () => {
                             />
                             <button
                                 type="button"
-                                className="toggle-password"
+                                className="absolute right-[14px] top-1/2 -translate-y-1/2 cursor-pointer border-0 bg-transparent text-[18px] text-ink-muted transition-colors duration-200 ease-[ease] hover:text-accent disabled:cursor-not-allowed disabled:opacity-70"
                                 onClick={() => setShowPassword(prev => !prev)}
                                 disabled={loading}
                             >
@@ -216,9 +220,10 @@ const Register = () => {
                     </div>
 
                     {/* Confirm Password */}
-                    <div className="form-group">
-                        <label>Confirm Password</label>
+                    <div className="w-full">
+                        <label className="mb-2.5 block font-semibold text-ink">Confirm Password</label>
                         <input
+                            className="w-full rounded-card border-2 border-border-base bg-black p-[15px] text-base text-white transition-all duration-300 ease-[ease] placeholder:text-ink-subtle focus:border-accent focus:shadow-auth-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]"
                             type={showPassword ? 'text' : 'password'}
                             name="confirmPassword"
                             placeholder="Re-enter password"
@@ -232,16 +237,16 @@ const Register = () => {
 
                     <button
                         type="submit"
-                        className="register-button"
+                        className="mt-[30px] w-full cursor-pointer rounded-card border-0 bg-brand-gradient p-4 text-lg font-semibold text-white transition-all duration-300 ease-[ease] hover:-translate-y-0.5 hover:shadow-auth-hover disabled:cursor-not-allowed disabled:opacity-70"
                         disabled={loading}
                     >
                         {loading ? 'Creating Account...' : 'Create Account'}
                     </button>
 
                     {/* Login Redirect */}
-                    <div className="login-link">
+                    <div className="mt-[30px] text-center text-ink-muted">
                         Already have an account?
-                        <Link to="/"> Sign in</Link>
+                        <Link className="font-semibold text-accent-soft no-underline hover:underline" to="/"> Sign in</Link>
                     </div>
                 </form>
             </div>

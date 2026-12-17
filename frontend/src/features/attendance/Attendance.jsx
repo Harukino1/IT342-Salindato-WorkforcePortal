@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
-import "./Attendance.css";
 import {
     formatDateTime,
     parseBackendDate,
@@ -290,44 +289,44 @@ export default function Attendance() {
     const currentStatusLabel = !isClockedIn ? 'Clocked Out' : isOnBreak ? 'On Break' : 'Clocked In';
 
     return (
-        <div className="shell attendance-page">
+        <div className="flex h-screen gap-[30px] overflow-hidden bg-app p-[30px] font-display text-ink">
             {showLogoutConfirm && (
-                <div className="modal-overlay">
-                    <div className="modal-content logout-modal">
-                        <h3>Confirm Logout</h3>
-                        <p>Are you sure you want to logout?</p>
-                        <div className="modal-buttons">
-                            <button className="btn-cancel" onClick={handleLogoutCancel}>Cancel</button>
-                            <button className="btn-confirm" onClick={handleLogoutConfirm}>Logout</button>
+                <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/55">
+                    <div className="w-[90%] max-w-[400px] rounded-card border border-border-strong bg-panel p-8 text-center text-ink shadow-modal">
+                        <h3 className="mb-4 text-ink">Confirm Logout</h3>
+                        <p className="mb-6 text-ink-muted">Are you sure you want to logout?</p>
+                        <div className="flex justify-center gap-4">
+                            <button className="cursor-pointer rounded-tiny border-0 bg-border-strong px-6 py-3 text-base text-ink transition-all duration-300 hover:bg-border-hover" onClick={handleLogoutCancel}>Cancel</button>
+                            <button className="cursor-pointer rounded-tiny border-0 bg-[#dc3545] px-6 py-3 text-base text-white transition-all duration-300 hover:bg-[#c82333]" onClick={handleLogoutConfirm}>Logout</button>
                         </div>
                     </div>
                 </div>
             )}
 
             {showClockOutConfirm && (
-                <div className="modal-overlay">
-                    <div className="modal-content logout-modal">
-                        <h3>Confirm Clock Out</h3>
-                        <p>Do you want to clock out now?</p>
-                        <div className="modal-buttons">
-                            <button className="btn-cancel" onClick={handleClockOutCancel}>Cancel</button>
-                            <button className="btn-confirm" onClick={handleClockOutConfirm}>Clock Out</button>
+                <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/55">
+                    <div className="w-[90%] max-w-[400px] rounded-card border border-border-strong bg-panel p-8 text-center text-ink shadow-modal">
+                        <h3 className="mb-4 text-ink">Confirm Clock Out</h3>
+                        <p className="mb-6 text-ink-muted">Do you want to clock out now?</p>
+                        <div className="flex justify-center gap-4">
+                            <button className="cursor-pointer rounded-tiny border-0 bg-border-strong px-6 py-3 text-base text-ink transition-all duration-300 hover:bg-border-hover" onClick={handleClockOutCancel}>Cancel</button>
+                            <button className="cursor-pointer rounded-tiny border-0 bg-[#dc3545] px-6 py-3 text-base text-white transition-all duration-300 hover:bg-[#c82333]" onClick={handleClockOutConfirm}>Clock Out</button>
                         </div>
                     </div>
                 </div>
             )}
 
             {/* ── Sidebar ── */}
-            <aside className="sidebar">
-                <div className="sidebar__brand">
-                    <span className="logo">WorkForce<br />Portal</span>
+            <aside className="flex h-full w-[280px] shrink-0 flex-col rounded-panel bg-surface px-5 py-[30px] shadow-panel">
+                <div>
+                    <span className="mb-[30px] block w-full text-center text-[32px] font-bold leading-[1.3] tracking-[-0.02em] text-brand-gradient">WorkForce<br />Portal</span>
                 </div>
 
-                <nav className="nav">
+                <nav className="flex flex-grow flex-col gap-3">
                     {NAV_ITEMS.map(({ id, label }) => (
                         <button
                             key={id}
-                            className={`nav-item ${activeNav === id ? 'nav-item--active' : ''}`}
+                            className={`flex cursor-pointer select-none items-center rounded-card border-0 bg-transparent px-[18px] py-[14px] text-left text-base text-ink transition-all duration-300 ease-[ease] hover:bg-brand-gradient hover:text-white ${activeNav === id ? 'bg-brand-gradient font-semibold text-white shadow-accent' : ''}`}
                             onClick={() => handleNavClick(id)}
                         >
                             {label}
@@ -335,117 +334,114 @@ export default function Attendance() {
                     ))}
                 </nav>
 
-                <div className="sidebar__spacer" />
+                <div className="flex-1" />
 
-                <button className="sidebar__logout" type="button" onClick={handleLogoutClick}>
+                <button className="mt-auto cursor-pointer rounded-card border-0 bg-danger px-[14px] py-[14px] text-base font-bold text-white transition-all duration-300 ease-[ease] hover:shadow-danger" type="button" onClick={handleLogoutClick}>
                     Logout
                 </button>
             </aside>
 
             {/* ── Main ── */}
-            <main className="main">
+            <main className="flex h-full flex-1 animate-fade-in flex-col rounded-panel bg-surface p-[30px] shadow-panel-soft">
                 {/* Fake window chrome */}
-                <div className="topbar">
-                    <div className="topbar__dot topbar__dot--red" />
-                    <div className="topbar__dot topbar__dot--amber" />
-                    <div className="topbar__dot topbar__dot--green" />
-                    <span className="topbar__title">Log Hours</span>
+                <div className="hidden">
+                    <div />
+                    <div />
+                    <div />
+                    <span>Log Hours</span>
                 </div>
 
-                <div className="content">
+                <div className="flex flex-1 flex-col gap-[30px] overflow-hidden p-0">
                     {/* Page Header */}
-                    <div className="page-header">
-                        <h1 className="page-title">Log Hours</h1>
-                        <span className="page-datetime">{formatDateTime(currentTime)}</span>
+                    <div className="mb-5 flex items-baseline justify-between">
+                        <h1 className="text-[28px] font-bold tracking-[-0.03em] text-white">Log Hours</h1>
+                        <span className="text-sm text-accent-soft">{formatDateTime(currentTime)}</span>
                     </div>
 
                     {/* ── Top Row: Current Status + Today's Summary ── */}
-                    <div className="top-row">
+                    <div className="flex flex-nowrap items-stretch gap-4 max-[1100px]:flex-wrap">
                         {/* Current Status */}
-                        <div className="card">
-                            <p className="card__title">Current Status</p>
+                        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-border-base bg-surface p-[25px] shadow-card max-[1100px]:basis-full">
+                            <p className="mb-4 text-left text-base font-semibold text-white">Current Status</p>
 
-                            <div className={`status-badge ${isOnBreak ? "status-badge--break" : ""}`}>
-                                <span className="status-badge__dot" />
-                                <span className="status-badge__label">{currentStatusLabel}</span>
+                            <div className={`mb-4 inline-flex items-center gap-2.5 rounded-[20px] border px-4 py-2 ${isOnBreak ? 'border-success/45 bg-success/[0.18]' : 'border-accent/35 bg-accent/15'}`}>
+                                <span className={`h-2.5 w-2.5 rounded-full ${isOnBreak ? 'bg-success shadow-[0_0_8px_rgba(16,185,129,0.8)]' : 'bg-accent shadow-[0_0_8px_rgba(99,102,241,0.8)]'}`} />
+                                <span className={`text-sm font-semibold ${isOnBreak ? 'text-success-soft' : 'text-accent-soft'}`}>{currentStatusLabel}</span>
                             </div>
 
-                            <p className="status-detail">
-                <span className="status-detail__row">
-                  <strong>Clocked in:</strong>
-                  <span className="status-time-chip">{formatTime(todayClockInDate)}</span>
+                            <p className="flex flex-col gap-3 text-sm leading-[1.4] text-ink">
+                <span className="inline-flex items-center gap-2.5">
+                  <strong className="font-medium text-white">Clocked in:</strong>
+                  <span className="ml-2 inline-block rounded-full border border-[#3b82f6]/45 bg-[#1e40af]/[0.18] px-2.5 py-0.5 text-[13px] font-bold tracking-[0.02em] text-[#7ea6ff]">{formatTime(todayClockInDate)}</span>
                 </span>
-                                <span className="status-detail__row">
-                  <strong>Working Hours:</strong>
-                  <span className="status-time-chip">{displayedWorkingHours}</span>
+                                <span className="inline-flex items-center gap-2.5">
+                  <strong className="font-medium text-white">Working Hours:</strong>
+                  <span className="ml-2 inline-block rounded-full border border-[#3b82f6]/45 bg-[#1e40af]/[0.18] px-2.5 py-0.5 text-[13px] font-bold tracking-[0.02em] text-[#7ea6ff]">{displayedWorkingHours}</span>
                 </span>
-                                <span className="status-detail__row">
-                  <strong>Break Duration:</strong>
-                  <span className="status-time-chip">{displayedBreakDuration}</span>
+                                <span className="inline-flex items-center gap-2.5">
+                  <strong className="font-medium text-white">Break Duration:</strong>
+                  <span className="ml-2 inline-block rounded-full border border-[#3b82f6]/45 bg-[#1e40af]/[0.18] px-2.5 py-0.5 text-[13px] font-bold tracking-[0.02em] text-[#7ea6ff]">{displayedBreakDuration}</span>
                 </span>
                             </p>
                         </div>
 
                         {/* Today's Summary */}
-                        <div className="card">
-                            <p className="card__title">Today's Summary</p>
-                            <div className="summary-grid">
-                                <div className="summary-row">
-                                    <span className="summary-row__label">Time In</span>
-                                    <span className="summary-row__value">{formatTime(todayClockInDate)}</span>
+                        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-border-base bg-surface p-[25px] shadow-card max-[1100px]:basis-full">
+                            <p className="mb-4 text-left text-base font-semibold text-white">Today's Summary</p>
+                            <div className="flex flex-col gap-3.5">
+                                <div className="flex items-center justify-between border-b border-border-base py-3">
+                                    <span className="text-sm font-medium text-accent-soft">Time In</span>
+                                    <span className="text-base font-bold text-white">{formatTime(todayClockInDate)}</span>
                                 </div>
-                                <div className="summary-row">
-                                    <span className="summary-row__label">Time Out</span>
-                                    <span className="summary-row__value summary-row__value--muted">
+                                <div className="flex items-center justify-between border-b border-border-base py-3">
+                                    <span className="text-sm font-medium text-accent-soft">Time Out</span>
+                                    <span className="text-base font-medium text-accent-soft">
                     {formatTime(todayClockOutDate)}
                   </span>
                                 </div>
-                                <div className="summary-row">
-                                    <span className="summary-row__label">Break</span>
-                                    <span className="summary-row__value">{formatDurationHM(Math.floor(todayDurations.totalBreakSeconds / 60))}</span>
+                                <div className="flex items-center justify-between border-b border-border-base py-3 last:border-b-0">
+                                    <span className="text-sm font-medium text-accent-soft">Break</span>
+                                    <span className="text-base font-bold text-white">{formatDurationHM(Math.floor(todayDurations.totalBreakSeconds / 60))}</span>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     {/* ── Clock Buttons ── */}
-                    <div className="clock-row">
+                    <div className="my-5 grid grid-cols-3 gap-[30px]">
                         <button
-                            className="btn btn--clock-in"
+                            className={`cursor-pointer select-none rounded-card border-0 bg-brand-gradient px-5 py-4 text-base font-bold uppercase tracking-[0.07em] text-white transition-all duration-300 ease-[ease] enabled:hover:shadow-accent ${isClockedIn ? 'cursor-not-allowed opacity-50' : 'cursor-pointer opacity-100'}`}
                             type="button"
                             onClick={handleClockIn}
                             disabled={isClockedIn || isSubmitting}
-                            style={{ opacity: isClockedIn ? 0.5 : 1, cursor: isClockedIn ? "not-allowed" : "pointer" }}
                         >
                             Clock In
                         </button>
                         <button
-                            className="btn btn--clock-out"
+                            className={`cursor-pointer select-none rounded-card border-[1.5px] border-border-base bg-transparent px-5 py-4 text-base font-bold uppercase tracking-[0.07em] text-accent-soft transition-all duration-300 ease-[ease] enabled:hover:border-accent enabled:hover:bg-accent/10 enabled:hover:shadow-[0_8px_25px_rgba(99,102,241,0.3)] ${!isClockedIn ? 'cursor-not-allowed opacity-40' : 'cursor-pointer opacity-100'}`}
                             type="button"
                             onClick={handleClockOutClick}
                             disabled={!isClockedIn || isSubmitting}
-                            style={{ opacity: !isClockedIn ? 0.4 : 1, cursor: !isClockedIn ? "not-allowed" : "pointer" }}
                         >
                             Clock Out
                         </button>
                         <button
-                            className="btn btn--break"
+                            className={`cursor-pointer select-none rounded-card border-[1.5px] border-success/45 bg-success/[0.15] px-5 py-4 text-base font-bold uppercase tracking-[0.07em] text-success-soft transition-all duration-300 ease-[ease] enabled:hover:bg-success/[0.25] enabled:hover:shadow-[0_8px_25px_rgba(16,185,129,0.3)] ${!isClockedIn ? 'cursor-not-allowed opacity-40' : 'cursor-pointer opacity-100'}`}
                             type="button"
                             onClick={handleBreakToggle}
                             disabled={!isClockedIn || isSubmitting}
-                            style={{ opacity: !isClockedIn ? 0.4 : 1, cursor: !isClockedIn ? "not-allowed" : "pointer" }}
                         >
                             {isOnBreak ? "Resume Work" : "Take a Break"}
                         </button>
                     </div>
 
                     {/* ── Bottom Row: Recent Activity + Monthly Overview ── */}
-                    <div className="bottom-row">
+                    <div className="grid min-h-0 flex-1 grid-cols-2 gap-4">
                         {/* Recent Activity */}
-                        <div className="card">
-                            <p className="card__title">Recent Activity</p>
-                            <div className="activity-table-wrap">
-                                <table className="activity-table">
+                        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel border border-border-base bg-surface p-[25px] shadow-card">
+                            <p className="mb-4 text-left text-base font-semibold text-white">Recent Activity</p>
+                            <div className="scrollbar-attendance min-h-0 flex-1 overflow-y-auto rounded-field">
+                                <table className="w-full table-fixed border-collapse text-sm [&_tbody_tr]:border-b [&_tbody_tr]:border-border-base [&_tbody_tr]:transition-colors [&_tbody_tr]:duration-200 [&_tbody_tr:last-child]:border-b-0 [&_tbody_tr:hover]:bg-accent/5 [&_td]:overflow-hidden [&_td]:whitespace-nowrap [&_td]:px-2 [&_td]:py-3.5 [&_td]:text-ellipsis [&_td]:align-middle [&_td]:text-ink [&_td:first-child]:w-[14%] [&_td:first-child]:text-sm [&_td:first-child]:text-accent-soft [&_td:nth-child(2)]:w-[18%] [&_td:nth-child(2)]:text-center [&_td:nth-child(3)]:w-[18%] [&_td:nth-child(3)]:text-center [&_td:nth-child(4)]:w-[25%] [&_td:nth-child(4)]:text-center [&_td:nth-child(5)]:w-[25%] [&_td:nth-child(5)]:text-center [&_thead_tr]:border-b [&_thead_tr]:border-border-base [&_th]:px-2 [&_th]:py-3 [&_th]:text-left [&_th]:text-sm [&_th]:font-semibold [&_th]:text-accent-soft [&_th:first-child]:w-[14%] [&_th:nth-child(2)]:w-[18%] [&_th:nth-child(2)]:text-center [&_th:nth-child(3)]:w-[18%] [&_th:nth-child(3)]:text-center [&_th:nth-child(4)]:w-[25%] [&_th:nth-child(4)]:text-center [&_th:nth-child(5)]:w-[25%] [&_th:nth-child(5)]:text-center">
                                     <thead>
                                     <tr>
                                         <th>Date</th>
@@ -470,10 +466,10 @@ export default function Attendance() {
                                                 <td>{clockIn}</td>
                                                 <td>{clockOut}</td>
                                                 <td>
-                                                    <span className="hours-badge">{rowDurations.workingHours}</span>
+                                                    <span className="inline-block rounded-[20px] border border-accent/25 bg-accent/15 px-3 py-1 text-[13px] font-semibold text-accent-soft">{rowDurations.workingHours}</span>
                                                 </td>
                                                 <td>
-                                                    <span className="hours-badge">{rowDurations.breakDuration}</span>
+                                                    <span className="inline-block rounded-[20px] border border-accent/25 bg-accent/15 px-3 py-1 text-[13px] font-semibold text-accent-soft">{rowDurations.breakDuration}</span>
                                                 </td>
                                             </tr>
                                         );
@@ -484,13 +480,13 @@ export default function Attendance() {
                         </div>
 
                         {/* Monthly Overview */}
-                        <div className="card">
-                            <p className="card__title">Monthly Overview</p>
-                            <div className="overview-list">
+                        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel border border-border-base bg-surface p-[25px] shadow-card">
+                            <p className="mb-4 text-left text-base font-semibold text-white">Monthly Overview</p>
+                            <div className="flex flex-col gap-3.5">
                                 {monthlyOverview.map(({ label, value, type }) => (
-                                    <div key={type} className={`overview-item overview-item--${type}`}>
-                                        <span className="overview-item__label">{label}</span>
-                                        <span className="overview-item__value">{value}</span>
+                                    <div key={type} className={`flex items-center justify-between rounded-card border bg-white/[0.02] px-[18px] py-4 transition-all duration-200 ease-[ease] hover:border-accent/30 hover:bg-accent/10 ${type === 'present' ? 'border-accent/20' : type === 'absent' ? 'border-danger/20' : 'border-[#f59e0b]/20'}`}>
+                                        <span className="text-sm font-medium text-accent-soft">{label}</span>
+                                        <span className={`text-base font-bold ${type === 'present' ? 'text-accent-soft' : type === 'absent' ? 'text-danger' : 'text-[#f59e0b]'}`}>{value}</span>
                                     </div>
                                 ))}
                             </div>

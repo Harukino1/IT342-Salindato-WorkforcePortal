@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import './App.css';
 
 import { AuthProvider } from './shared/context/AuthContext';
 import { ProtectedRoute } from './shared/components/ProtectedRoute';

@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
 
-import './Login.css';
 
 const Login = () => {
   const normalizeRole = (role) => {
@@ -109,29 +108,30 @@ const Login = () => {
   };
 
   return (
-	<div className="login-container">
-	  <div className="login-form-wrapper">
-		<div className="login-header">
-		  <h2>Welcome Back</h2>
-		  <p>Sign in to continue</p>
+	<div className="flex min-h-screen items-center justify-center bg-app p-5">
+	  <div className="w-full max-w-[480px] animate-auth-in rounded-panel bg-surface px-[60px] py-[50px] shadow-auth-card">
+		<div className="text-center">
+		  <h2 className="text-[34px] font-bold text-white">Welcome Back</h2>
+		  <p className="mt-2.5 text-center text-ink-muted">Sign in to continue</p>
 		</div>
 
 		{error && (
-		  <div className="alert alert-error">
+		  <div className="mb-5 rounded-control border border-alert-error-border bg-alert-error-bg px-4 py-3 text-sm text-alert-error-ink">
 			⚠️ {error}
 		  </div>
 		)}
 
 		{loading && (
-		  <div className="alert" style={{ background: '#fff3cd', color: '#856404' }}>
+		  <div className="mb-5 rounded-control bg-alert-bg px-4 py-3 text-sm text-alert-ink">
 			⏳ Signing in...
 		  </div>
 		)}
 
 		<form onSubmit={handleSubmit}>
-		  <div className="form-group">
-			<label>Email Address</label>
+		  <div>
+			<label className="font-semibold text-ink">Email Address</label>
 			<input
+			  className="w-full rounded-card border-2 border-border-base bg-black p-[15px] text-base text-white transition-all duration-300 ease-[ease] placeholder:text-ink-subtle focus:border-accent focus:shadow-auth-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]"
 			  type="email"
 			  name="email"
 			  value={formData.email}
@@ -141,11 +141,12 @@ const Login = () => {
 			/>
 		  </div>
 
-		  <div className="form-group password-group">
-			<label>Password</label>
+		  <div>
+			<label className="font-semibold text-ink">Password</label>
 
-			<div className="password-wrapper">
+			<div className="relative">
 			  <input
+				className="w-full rounded-card border-2 border-border-base bg-black p-[15px] pr-12 text-base text-white transition-all duration-300 ease-[ease] placeholder:text-ink-subtle focus:border-accent focus:shadow-auth-focus focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]"
 				type={showPassword ? 'text' : 'password'}
 				name="password"
 				value={formData.password}
@@ -156,7 +157,7 @@ const Login = () => {
 
 			  <button
 				type="button"
-				className="toggle-password"
+				className="absolute right-[14px] top-1/2 -translate-y-1/2 cursor-pointer border-0 bg-transparent text-[18px] text-ink-muted transition-colors duration-200 ease-[ease] hover:text-accent"
 				onClick={() => setShowPassword(prev => !prev)}
 				aria-label="Toggle password visibility"
 			  >
@@ -165,9 +166,10 @@ const Login = () => {
 			</div>
 		  </div>
 
-		  <div className="form-options">
-			<div className="remember-me">
+		  <div className="mb-[30px] flex items-center justify-between">
+			<div className="flex items-center gap-2 text-ink-muted">
 			  <input
+				className="accent-accent"
 				type="checkbox"
 				name="rememberMe"
 				checked={formData.rememberMe}
@@ -177,13 +179,13 @@ const Login = () => {
 			</div>
 		  </div>
 
-		  <button type="submit" className="login-button">
+		  <button type="submit" className="w-full cursor-pointer rounded-card border-0 bg-brand-gradient p-4 text-lg font-semibold text-white transition-all duration-300 ease-[ease] hover:-translate-y-0.5 hover:shadow-auth-hover disabled:cursor-not-allowed disabled:opacity-70">
 			Sign In
 		  </button>
 
-		  <div className="signup-link">
+		  <div className="mt-[30px] text-center text-ink-muted">
 			Don’t have an account?
-			<Link to="/register"> Sign up</Link>
+			<Link className="font-semibold text-accent-soft no-underline hover:underline" to="/register"> Sign up</Link>
 		  </div>
 		</form>
 	  </div>

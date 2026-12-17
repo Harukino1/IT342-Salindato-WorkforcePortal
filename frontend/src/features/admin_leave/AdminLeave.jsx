@@ -3,9 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../shared/hooks/useAuth';
 import axios from 'axios';
 import { formatDateTime, getStatusBadgeClass } from '../../shared/utils/utils';
-import '../dashboard/Dashboard.css';
-import '../admin_dashboard/AdminDashboard.css';
-import './AdminLeave.css';
 
 // requests will be loaded from the backend for admins; start empty
 
@@ -153,101 +150,96 @@ export default function AdminLeave() {
   };
 
   return (
-    <div className="dashboard admin-page">
-      {/* Logout Confirmation Modal */}
+    <div className="flex h-screen w-screen gap-[30px] overflow-hidden bg-app p-[30px] font-display text-ink">
       {showLogoutConfirm && (
-        <div className="modal-overlay">
-          <div className="modal-content logout-modal">
-            <h3>Confirm Logout</h3>
-            <p>Are you sure you want to logout?</p>
-            <div className="modal-buttons">
-              <button className="btn-cancel" onClick={handleLogoutCancel}>Cancel</button>
-              <button className="btn-confirm" onClick={handleLogoutConfirm}>Logout</button>
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50">
+          <div className="w-[90%] max-w-[400px] rounded-card border border-border-strong bg-panel p-8 text-center text-ink shadow-modal">
+            <h3 className="mb-4 text-ink">Confirm Logout</h3>
+            <p className="mb-6 text-ink-muted">Are you sure you want to logout?</p>
+            <div className="flex justify-center gap-4">
+              <button className="cursor-pointer rounded-tiny border-0 bg-border-strong px-6 py-3 text-base text-ink transition-all duration-300 hover:bg-border-hover" onClick={handleLogoutCancel}>Cancel</button>
+              <button className="cursor-pointer rounded-tiny border-0 bg-danger px-6 py-3 text-base text-white transition-all duration-300 hover:bg-danger-deep" onClick={handleLogoutConfirm}>Logout</button>
             </div>
           </div>
         </div>
       )}
 
-      <aside className="sidebar">
-        <div className="sidebar__brand">
-          <span className="logo">WorkForce<br />Portal</span>
+      <aside className="flex h-full w-[280px] shrink-0 flex-col rounded-panel bg-surface px-5 py-[30px] shadow-panel">
+        <div>
+          <span className="mb-[30px] block w-full text-center text-[32px] font-bold leading-[1.3] tracking-[-0.02em] text-brand-gradient">WorkForce<br />Portal</span>
         </div>
 
-        <nav className="nav">
+        <nav className="flex flex-grow flex-col gap-3">
           {NAV_ITEMS.map(({ id, label }) => (
-            <button key={id} className={`nav-item ${id === getActiveId() ? 'nav-item--active' : ''}`} onClick={() => handleNavClick(id)}>
+            <button key={id} className={`flex cursor-pointer select-none items-center rounded-card border-0 bg-transparent px-[18px] py-[14px] text-left text-base text-ink transition-all duration-300 ease-[ease] hover:bg-brand-gradient hover:text-white ${id === getActiveId() ? 'bg-brand-gradient font-semibold text-white shadow-accent' : ''}`} onClick={() => handleNavClick(id)}>
               {label}
             </button>
           ))}
         </nav>
 
-        <div className="sidebar__spacer" />
-        <button className="sidebar__logout" onClick={handleLogoutClick}>Logout</button>
+        <div className="flex-1" />
+        <button className="mt-auto cursor-pointer rounded-card border-0 bg-danger px-[14px] py-[14px] text-base font-bold text-white transition-all duration-300 ease-[ease] hover:shadow-danger" onClick={handleLogoutClick}>Logout</button>
       </aside>
 
-      <main className={`main ${enter ? 'enter' : ''}`}>
-        <section className="admin-page-header">
-          <h1 className="admin-page-title">Leave Approvals</h1>
-          <div className="admin-header-meta">
-            <span className="admin-header-tag">ADMIN</span>
-            <span className="admin-page-datetime">{formatDateTime(currentTime)}</span>
+      <main className={`flex h-full flex-1 flex-col overflow-hidden rounded-panel bg-surface p-[18px] shadow-panel-soft animate-admin-in ${enter ? 'animate-admin-in' : ''}`}>
+        <section className="mb-4 flex items-center justify-between gap-4">
+          <h1 className="m-0 text-[28px] font-bold text-white">Leave Approvals</h1>
+          <div className="inline-flex items-center gap-2.5">
+            <span className="inline-flex items-center rounded-full border border-accent-lighter/70 bg-brand-gradient px-2.5 py-[5px] text-[11px] font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_6px_16px_rgba(79,70,229,0.35)]">ADMIN</span>
+            <span className="text-sm text-accent-soft">{formatDateTime(currentTime)}</span>
           </div>
         </section>
 
-        <section className="content-stack admin-leave-layout">
-          <div className="requests-column">
-              <div className="card">
-                <h3>Requests</h3>
-                <div className="card-box requests-list">
-                  {requests.length === 0 && (
-                    <div style={{ color: '#818cf8', padding: 16 }}>No leave requests found.</div>
-                  )}
-                  {requests.map(r => (
-                    <div key={r.id} className={`request-item ${String(r.id) === String(selectedId) ? 'request-item--active' : ''}`} onClick={() => setSelectedId(r.id)}>
-                      <div className="request-item__title">{r.subject || '(No subject)'}</div>
-                      <div className="request-item__meta">
-                        <span style={{ marginRight: 8 }}>By: {r.employee || r.user || r.userId || '-'}</span>
-                        {r.status && (<span className={getStatusBadgeClass(r.status)} style={{ marginLeft: 8 }}>{r.status}</span>)}
-                      </div>
+        <section className="flex min-h-0 flex-1 gap-4 max-[900px]:flex-col">
+          <div className="w-[280px] shrink-0 self-start max-[900px]:w-full">
+            <div className="rounded-card border border-border-base bg-surface p-4">
+              <h3 className="m-0 mb-3 text-lg font-semibold text-ink">Requests</h3>
+              <div className="scrollbar-attendance flex max-h-[520px] flex-col gap-3 overflow-y-auto p-2">
+                {requests.length === 0 && (
+                  <div className="p-4 text-accent-soft">No leave requests found.</div>
+                )}
+                {requests.map(r => (
+                  <div key={r.id} className={`cursor-pointer rounded-control border p-2.5 transition-all ${String(r.id) === String(selectedId) ? 'border-accent/20 bg-gradient-to-b from-accent/[0.14] to-accent-deep/[0.06]' : 'border-accent/[0.06] bg-accent/[0.06] hover:border-accent/20'}`} onClick={() => setSelectedId(r.id)}>
+                    <div className="font-bold text-[#e6eefc]">{r.subject || '(No subject)'}</div>
+                    <div className="mt-1 flex items-center gap-2 text-xs text-accent-pale">
+                      <span>By: {r.employee || r.user || r.userId || '-'}</span>
+                      {r.status && (<span className={getStatusBadgeClass(r.status)}>{r.status}</span>)}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
+            </div>
           </div>
 
-          <div className="detail-column">
-            <div className="card">
-              <h3>Employee</h3>
-              <div className="card-box detail-box">
-                <div className="detail-header">
+          <div className="min-w-0 flex-1">
+            <div className="flex min-h-[260px] flex-col rounded-card border border-border-base bg-surface p-4">
+              <h3 className="m-0 mb-3 text-lg font-semibold text-ink">Employee</h3>
+              <div className="flex min-h-[160px] flex-1 flex-col overflow-auto rounded-card border border-border-base bg-white/[0.02] p-3">
+                <div className="mb-3 flex items-start justify-between gap-4">
                   <div>
-                    <strong>{selected.subject || '(No subject)'}</strong>
-                    <div className="detail-timestamp">By: {selected.employee || selected.user || selected.userId || 'Unknown'} • {selected.timestamp}</div>
+                    <strong className="text-ink">{selected.subject || '(No subject)'}</strong>
+                    <div className="mt-1 text-xs text-accent-soft">By: {selected.employee || selected.user || selected.userId || 'Unknown'} • {selected.timestamp}</div>
                   </div>
-                  <div className="detail-type">
-                    <span style={{ color: '#cbd5e1', fontSize: 13 }}>Type:</span>
-                    <span style={{ marginLeft: 8, fontWeight: 600 }}>{formatLeaveType(selected.type || selected.leaveType)}</span>
+                  <div className="shrink-0 text-[13px] text-accent-pale">
+                    <span className="text-[#cbd5e1]">Type:</span>
+                    <span className="ml-2 font-semibold text-ink">{formatLeaveType(selected.type || selected.leaveType)}</span>
                   </div>
                 </div>
 
-                <div className="detail-body">
-                  <textarea readOnly value={selected.body} />
+                <div className="flex-1">
+                  <textarea className="min-h-[220px] w-full resize-none rounded-control border-0 bg-gradient-to-b from-accent/[0.12] to-accent-deep/[0.06] p-3 text-sm text-[#eef2ff] focus:outline-none" readOnly value={selected.body} />
                 </div>
 
-                <div className="detail-meta">
+                <div className="mt-3 flex items-center gap-2 text-sm text-ink-muted">
                   <span>Status: </span>
-                  {selected.status ? (
-                    <span className={getStatusBadgeClass(selected.status)}>{selected.status}</span>
-                  ) : (
-                    <span className="status-badge__pending">PENDING</span>
-                  )}
+                  <span className={getStatusBadgeClass(selected.status || 'PENDING')}>{selected.status || 'PENDING'}</span>
                 </div>
 
-                <div className="detail-actions">
-                  <button className="btn btn--reject" onClick={() => updateRequestStatus(selected.id, 'REJECTED')} disabled={updatingIds.includes(String(selected.id))}>
+                <div className="mt-3 flex justify-end gap-3">
+                  <button className="cursor-pointer rounded-control border border-border-base bg-transparent px-[18px] py-2.5 text-sm font-semibold text-accent-soft transition-all hover:border-accent/30 hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-60" onClick={() => updateRequestStatus(selected.id, 'REJECTED')} disabled={updatingIds.includes(String(selected.id))}>
                     {updatingIds.includes(String(selected.id)) && selected.status === 'REJECTED' ? 'Rejecting...' : 'Reject'}
                   </button>
-                  <button className="btn btn--approve" onClick={() => updateRequestStatus(selected.id, 'APPROVED')} disabled={updatingIds.includes(String(selected.id))}>
+                  <button className="cursor-pointer rounded-control border-0 bg-brand-gradient px-[18px] py-2.5 text-sm font-semibold text-white transition-all hover:shadow-accent disabled:cursor-not-allowed disabled:opacity-60" onClick={() => updateRequestStatus(selected.id, 'APPROVED')} disabled={updatingIds.includes(String(selected.id))}>
                     {updatingIds.includes(String(selected.id)) && selected.status === 'APPROVED' ? 'Approving...' : 'Approve'}
                   </button>
                 </div>
@@ -259,4 +251,3 @@ export default function AdminLeave() {
     </div>
   );
 }
-

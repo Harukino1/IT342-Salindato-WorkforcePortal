@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { formatDateTime, resolveAvatarUrl } from '../../shared/utils/utils';
-import './Profile.css';
 
 const Profile = () => {
     const navigate = useNavigate();
@@ -216,7 +215,7 @@ const Profile = () => {
     };
 
     if (loading) {
-        return <div className="profile-loading">Loading...</div>;
+        return <div className="flex h-screen items-center justify-center bg-app text-2xl font-semibold text-ink">Loading...</div>;
     }
 
     const NAV_ITEMS = [
@@ -228,32 +227,32 @@ const Profile = () => {
     ];
 
     return (
-        <div className="shell profile-page">
+        <div className="flex h-screen gap-[30px] overflow-hidden bg-app p-[30px] font-display text-ink max-[480px]:gap-3 max-[480px]:p-3 max-[768px]:h-auto max-[768px]:w-full max-[768px]:flex-col max-[768px]:gap-5 max-[768px]:p-5">
             {/* Logout Confirmation Modal */}
             {showLogoutConfirm && (
-                <div className="modal-overlay">
-                    <div className="modal-content logout-modal">
-                        <h3>Confirm Logout</h3>
-                        <p>Are you sure you want to logout?</p>
-                        <div className="modal-buttons">
-                            <button className="btn-cancel" onClick={handleLogoutCancel}>Cancel</button>
-                            <button className="btn-confirm" onClick={handleLogoutConfirm}>Logout</button>
+                <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50">
+                    <div className="w-[90%] max-w-[400px] rounded-card border border-border-strong bg-panel p-8 text-center text-ink shadow-modal">
+                        <h3 className="mb-4 text-ink">Confirm Logout</h3>
+                        <p className="mb-6 text-ink-muted">Are you sure you want to logout?</p>
+                        <div className="flex justify-center gap-4">
+                            <button className="cursor-pointer rounded-tiny border-0 bg-border-strong px-6 py-3 text-base text-ink transition-all duration-300 hover:bg-border-hover" onClick={handleLogoutCancel}>Cancel</button>
+                            <button className="cursor-pointer rounded-tiny border-0 bg-[#dc3545] px-6 py-3 text-base text-white transition-all duration-300 hover:bg-[#c82333]" onClick={handleLogoutConfirm}>Logout</button>
                         </div>
                     </div>
                 </div>
             )}
 
             {/* Sidebar */}
-            <aside className="sidebar">
-                <div className="sidebar__brand">
-                    <span className="logo">WorkForce<br />Portal</span>
+            <aside className="flex h-full w-[280px] shrink-0 flex-col rounded-panel bg-surface px-5 py-[30px] shadow-panel max-[768px]:w-full max-[768px]:flex-row max-[768px]:gap-2.5 max-[768px]:overflow-x-auto max-[768px]:rounded-card max-[768px]:p-[15px]">
+                <div>
+                    <span className="mb-[30px] block w-full text-center text-[32px] font-bold leading-[1.3] tracking-[-0.02em] text-brand-gradient max-[768px]:mb-0 max-[768px]:text-[24px]">WorkForce<br />Portal</span>
                 </div>
 
-                <nav className="nav">
+                <nav className="flex flex-grow flex-col gap-3 max-[768px]:flex-row max-[768px]:flex-nowrap max-[768px]:gap-2.5">
                     {NAV_ITEMS.map(({ id, label }) => (
                         <button
                             key={id}
-                            className={`nav-item ${activeNav === id ? 'nav-item--active' : ''}`}
+                            className={`flex cursor-pointer select-none items-center rounded-card border-0 bg-transparent px-[18px] py-[14px] text-left text-base text-ink transition-all duration-300 ease-[ease] hover:bg-brand-gradient hover:text-white max-[768px]:flex-1 max-[768px]:px-3 max-[768px]:py-2.5 max-[768px]:text-center max-[768px]:text-sm max-[768px]:whitespace-nowrap ${activeNav === id ? 'bg-brand-gradient font-semibold text-white shadow-accent' : ''}`}
                             onClick={() => handleNavClick(id)}
                         >
                             {label}
@@ -261,48 +260,48 @@ const Profile = () => {
                     ))}
                 </nav>
 
-                <div className="sidebar__spacer" />
+                <div className="flex-1 max-[768px]:hidden" />
 
-                <button className="sidebar__logout" type="button" onClick={handleLogoutClick}>
+                <button className="mt-auto cursor-pointer rounded-card border-0 bg-danger px-[14px] py-[14px] text-base font-bold text-white transition-all duration-300 ease-[ease] hover:shadow-danger max-[768px]:mt-0 max-[768px]:px-3 max-[768px]:py-2.5 max-[768px]:text-sm" type="button" onClick={handleLogoutClick}>
                     Logout
                 </button>
             </aside>
 
             {/* Main Content */}
-            <main className="main">
-                <div className="content">
+            <main className="flex h-full flex-1 animate-fade-in flex-col rounded-panel bg-surface p-[30px] shadow-panel-soft max-[480px]:p-[15px] max-[768px]:p-5">
+                <div className="flex flex-1 flex-col gap-[30px] overflow-auto p-0">
                     {/* Page Header */}
-                    <div className="page-header">
-                        <h1 className="page-title">Profile</h1>
-                        <span className="page-datetime">{formatDateTime(currentTime)}</span>
+                    <div className="mb-5 flex items-baseline justify-between max-[768px]:flex-col max-[768px]:gap-2.5">
+                        <h1 className="text-[28px] font-bold tracking-[-0.03em] text-white max-[480px]:text-xl max-[768px]:text-2xl">Profile</h1>
+                        <span className="text-sm text-accent-soft">{formatDateTime(currentTime)}</span>
                     </div>
 
                     {/* Profile Card */}
-                    <div className="profile-card">
+                    <div className="grid grid-cols-[1fr_2fr] items-start gap-[60px] rounded-panel border border-border-base bg-surface p-10 shadow-card max-[1200px]:grid-cols-1 max-[1200px]:gap-10 max-[480px]:p-[15px] max-[768px]:gap-6 max-[768px]:p-5">
                         {/* Avatar Section */}
-                        <div className="avatar-section">
-                            <div className="avatar-container">
+                        <div className="flex flex-col items-center gap-5 max-[1200px]:border-b max-[1200px]:border-border-base max-[1200px]:pb-10">
+                            <div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-panel border-2 border-border-base bg-[linear-gradient(135deg,#1f2933,#0f0f0f)] shadow-[0_10px_30px_rgba(0,0,0,0.5)] max-[480px]:h-[100px] max-[480px]:w-[100px] max-[768px]:h-[120px] max-[768px]:w-[120px]">
                                 {avatarPreview ? (
-                                    <img src={resolveAvatarUrl(avatarPreview)} alt="Profile Avatar" className="avatar-image" />
+                                    <img src={resolveAvatarUrl(avatarPreview)} alt="Profile Avatar" className="h-full w-full object-cover" />
                                 ) : (
-                                    <div className="avatar-placeholder">👤</div>
+                                    <div className="text-[80px] text-accent-soft max-[480px]:text-[50px] max-[768px]:text-[60px]">👤</div>
                                 )}
                             </div>
 
                             {isEditing && (
-                                <div className="avatar-actions">
-                                    <label className="btn btn-upload">
+                                <div className="flex w-full flex-col gap-3">
+                                    <label className="block cursor-pointer select-none rounded-field border-0 bg-brand-gradient px-5 py-3 text-center text-sm font-bold uppercase tracking-[0.05em] text-white transition-all duration-300 ease-[ease] hover:shadow-[0_8px_24px_rgba(99,102,241,0.45)]">
                                         <input
+                                            className="hidden"
                                             type="file"
                                             accept="image/*"
                                             onChange={handleAvatarChange}
-                                            style={{ display: 'none' }}
                                         />
                                         Upload New
                                     </label>
                                     {avatarPreview && (
                                         <button
-                                            className="btn btn-remove"
+                                            className="cursor-pointer select-none rounded-field border-[1.5px] border-[rgba(239,68,68,0.45)] bg-[rgba(239,68,68,0.15)] px-5 py-3 text-sm font-bold uppercase tracking-[0.05em] text-danger transition-all duration-300 ease-[ease] hover:bg-[rgba(239,68,68,0.25)] hover:shadow-[0_8px_24px_rgba(239,68,68,0.3)]"
                                             onClick={handleRemoveAvatar}
                                         >
                                             Remove Avatar
@@ -313,55 +312,55 @@ const Profile = () => {
                         </div>
 
                         {/* Profile Information Section */}
-                        <div className="profile-info">
-                            <div className="form-row">
-                                <div className="form-group">
-                                    <label htmlFor="firstName">First Name</label>
+                        <div className="flex flex-col gap-6">
+                            <div className="grid grid-cols-2 gap-5 max-[768px]:grid-cols-1 max-[768px]:gap-3">
+                                <div className="flex flex-col gap-2.5">
+                                    <label className="text-sm font-semibold uppercase tracking-[0.05em] text-accent-soft" htmlFor="firstName">First Name</label>
                                     <input
+                                        className="w-full rounded-field border-[1.5px] border-border-base bg-panel px-4 py-3 text-base text-ink transition-all duration-300 ease-[ease] focus:border-accent focus:bg-surface focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:border-border-base disabled:bg-surface disabled:text-accent-soft"
                                         type="text"
                                         id="firstName"
                                         name="firstName"
                                         value={formData.firstName}
                                         onChange={handleInputChange}
                                         disabled={!isEditing}
-                                        className="form-input"
                                     />
                                 </div>
 
-                                <div className="form-group">
-                                    <label htmlFor="lastName">Last Name</label>
+                                <div className="flex flex-col gap-2.5">
+                                    <label className="text-sm font-semibold uppercase tracking-[0.05em] text-accent-soft" htmlFor="lastName">Last Name</label>
                                     <input
+                                        className="w-full rounded-field border-[1.5px] border-border-base bg-panel px-4 py-3 text-base text-ink transition-all duration-300 ease-[ease] focus:border-accent focus:bg-surface focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:border-border-base disabled:bg-surface disabled:text-accent-soft"
                                         type="text"
                                         id="lastName"
                                         name="lastName"
                                         value={formData.lastName}
                                         onChange={handleInputChange}
                                         disabled={!isEditing}
-                                        className="form-input"
                                     />
                                 </div>
                             </div>
 
-                            <div className="form-row">
-                                <div className="form-group full-width">
-                                    <label htmlFor="phoneNumber">Phone Number</label>
+                            <div className="grid grid-cols-1 gap-5 max-[768px]:gap-3">
+                                <div className="col-span-full flex flex-col gap-2.5">
+                                    <label className="text-sm font-semibold uppercase tracking-[0.05em] text-accent-soft" htmlFor="phoneNumber">Phone Number</label>
                                     <input
+                                        className="w-full rounded-field border-[1.5px] border-border-base bg-panel px-4 py-3 text-base text-ink transition-all duration-300 ease-[ease] focus:border-accent focus:bg-surface focus:shadow-focus focus:outline-none disabled:cursor-not-allowed disabled:border-border-base disabled:bg-surface disabled:text-accent-soft"
                                         type="tel"
                                         id="phoneNumber"
                                         name="phoneNumber"
                                         value={formData.phoneNumber}
                                         onChange={handleInputChange}
                                         disabled={!isEditing}
-                                        className="form-input"
                                     />
                                 </div>
                             </div>
 
                             {/* Action Buttons */}
-                            <div className="profile-actions">
+                            <div className="mt-5 flex gap-4 max-[768px]:flex-col">
                                 {!isEditing ? (
                                     <button
-                                        className="btn btn-primary"
+                                        className="cursor-pointer select-none rounded-field border-0 bg-brand-gradient px-6 py-3 text-sm font-bold uppercase tracking-[0.05em] text-white transition-all duration-300 ease-[ease] enabled:hover:shadow-accent disabled:cursor-not-allowed disabled:opacity-60 max-[768px]:w-full max-[768px]:px-4 max-[768px]:py-3 max-[768px]:text-sm"
                                         onClick={() => setIsEditing(true)}
                                     >
                                         Edit Profile
@@ -369,14 +368,14 @@ const Profile = () => {
                                 ) : (
                                     <>
                                         <button
-                                            className="btn btn-primary"
+                                            className="cursor-pointer select-none rounded-field border-0 bg-brand-gradient px-6 py-3 text-sm font-bold uppercase tracking-[0.05em] text-white transition-all duration-300 ease-[ease] enabled:hover:shadow-accent disabled:cursor-not-allowed disabled:opacity-60 max-[768px]:w-full max-[768px]:px-4 max-[768px]:py-3 max-[768px]:text-sm"
                                             onClick={handleSaveChanges}
                                             disabled={isSaving}
                                         >
                                             {isSaving ? 'Saving...' : 'Save Changes'}
                                         </button>
                                         <button
-                                            className="btn btn-secondary"
+                                            className="cursor-pointer select-none rounded-field border-[1.5px] border-border-base bg-transparent px-6 py-3 text-sm font-bold uppercase tracking-[0.05em] text-accent-soft transition-all duration-300 ease-[ease] enabled:hover:border-accent enabled:hover:bg-accent/10 enabled:hover:shadow-[0_8px_25px_rgba(99,102,241,0.3)] disabled:cursor-not-allowed disabled:opacity-60 max-[768px]:w-full max-[768px]:px-4 max-[768px]:py-3 max-[768px]:text-sm"
                                             onClick={handleCancel}
                                             disabled={isSaving}
                                         >
@@ -385,7 +384,7 @@ const Profile = () => {
                                     </>
                                 )}
                                 {formError && (
-                                    <div className="form-error" role="alert">{formError}</div>
+                                    <div className="mt-3 rounded-control border border-[rgba(248,113,113,0.12)] bg-[rgba(248,113,113,0.06)] px-3 py-2 text-[13px] text-[#f87171]" role="alert">{formError}</div>
                                 )}
                             </div>
                         </div>

@@ -25,11 +25,16 @@ WorkForce Portal is a robust, scalable, and secure centralized platform designed
 ## 🚶 Steps to Run the Backend
 
 > **Recommended:** Use the Maven extension for easier compiling a running.
-nd
-### Using Maven Wrapper
+
+### Using Maven Wrapper (Windows)
 ```bash
 .\mvnw clean compile
 .\mvnw spring-boot:run
+```
+### Linux/MacOS
+```bash
+./mvnw clean compile
+./mvnw spring-boot:run
 ```
 ### 🚨 Troubleshooting
 > If the commands do not work in your terminal:

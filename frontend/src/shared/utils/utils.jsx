@@ -117,14 +117,15 @@ export function sameLocalDay(dateA, dateB) {
 }
 
 export function getStatusBadgeClass(status) {
+    const base = 'inline-block rounded-[20px] border px-3 py-1 text-[13px] font-semibold';
     switch ((status || '').toString().toUpperCase()) {
         case 'APPROVED':
-            return 'status-badge__approved';
+            return `${base} border-success/25 bg-success/15 text-success-soft`;
         case 'REJECTED':
-            return 'status-badge__rejected';
+            return `${base} border-danger/25 bg-danger/15 text-[#f87171]`;
         case 'PENDING':
         default:
-            return 'status-badge__pending';
+            return `${base} border-[#f59e0b]/25 bg-[#f59e0b]/15 text-[#fbbf24]`;
     }
 }
 

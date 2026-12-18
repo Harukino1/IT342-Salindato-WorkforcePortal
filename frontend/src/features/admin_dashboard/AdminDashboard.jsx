@@ -3,8 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { formatDateTime, getStatusBadgeClass, resolveAvatarUrl } from '../../shared/utils/utils';
-import '../dashboard/Dashboard.css'; // reuse base dashboard styles
-import './AdminDashboard.css';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -297,38 +295,66 @@ const AdminDashboard = () => {
     { title: 'Late Employees', value: dashboardStats.lateEmployees },
   ];
 
+  const overlayClass = 'fixed inset-0 z-[1000] flex items-center justify-center bg-black/50';
+  const modalBaseClass = 'w-[90%] max-w-[400px] rounded-card border border-border-strong bg-panel p-8 text-center text-ink shadow-modal';
+  const cancelButtonClass = 'cursor-pointer rounded-tiny border-0 bg-border-strong px-6 py-3 text-base text-ink transition-all duration-300 hover:bg-border-hover disabled:cursor-not-allowed disabled:opacity-60';
+  const dangerConfirmButtonClass = 'cursor-pointer rounded-tiny border-0 bg-danger px-6 py-3 text-base text-white transition-all duration-300 hover:bg-danger-deep disabled:cursor-not-allowed disabled:opacity-60';
+  const accentConfirmButtonClass = 'cursor-pointer rounded-tiny border-0 bg-accent-deep px-6 py-3 text-base text-white transition-all duration-300 hover:bg-[#4338ca] disabled:cursor-not-allowed disabled:opacity-60';
+
+  const getHistoryItemBorderClass = (type) => {
+    const normalized = String(type || 'info').toLowerCase();
+    if (normalized === 'warning') return 'border-l-[#f97316]';
+    if (normalized === 'critical') return 'border-l-danger';
+    return 'border-l-accent';
+  };
+
+  const getHistoryBadgeClass = (type) => {
+    const normalized = String(type || 'info').toLowerCase();
+    if (normalized === 'warning') return 'bg-[rgba(249,115,22,0.2)] text-[#fed7aa]';
+    if (normalized === 'critical') return 'bg-[rgba(239,68,68,0.2)] text-[#fca5a5]';
+    return 'bg-[rgba(99,102,241,0.2)] text-accent-soft';
+  };
+
+  const getLeaveCardThemeClass = (theme) => {
+    if (theme === 'vacation') {
+      return 'border-[rgba(139,92,246,0.35)] bg-[linear-gradient(180deg,rgba(139,92,246,0.22),rgba(99,102,241,0.10))]';
+    }
+    if (theme === 'sick') {
+      return 'border-[rgba(249,115,22,0.35)] bg-[linear-gradient(180deg,rgba(249,115,22,0.22),rgba(251,146,60,0.10))]';
+    }
+    return 'border-[rgba(14,165,233,0.30)] bg-[linear-gradient(180deg,rgba(14,165,233,0.20),rgba(59,130,246,0.10))]';
+  };
+
   return (
-    <div className="dashboard admin-page">
-      {/* Logout Confirmation Modal */}
+    <div className="flex h-screen w-screen gap-[30px] overflow-hidden bg-app p-[30px] font-display text-ink max-[768px]:h-auto max-[768px]:w-full max-[768px]:flex-col max-[768px]:gap-5 max-[768px]:overflow-x-hidden max-[768px]:p-5 max-[480px]:gap-3 max-[480px]:p-3">
       {showLogoutConfirm && (
-        <div className="modal-overlay">
-          <div className="modal-content logout-modal">
-            <h3>Confirm Logout</h3>
-            <p>Are you sure you want to logout?</p>
-            <div className="modal-buttons">
-              <button className="btn-cancel" onClick={handleLogoutCancel}>Cancel</button>
-              <button className="btn-confirm" onClick={handleLogoutConfirm}>Logout</button>
+        <div className={overlayClass}>
+          <div className={modalBaseClass}>
+            <h3 className="mb-4 text-ink">Confirm Logout</h3>
+            <p className="mb-6 text-ink-muted">Are you sure you want to logout?</p>
+            <div className="flex justify-center gap-4">
+              <button className={cancelButtonClass} onClick={handleLogoutCancel}>Cancel</button>
+              <button className={dangerConfirmButtonClass} onClick={handleLogoutConfirm}>Logout</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Announcement Confirmation Modal */}
       {showConfirmAnnouncement && (
-        <div className="modal-overlay">
-          <div className="modal-content logout-modal">
-            <h3>Confirm Announcement</h3>
-            <p>Are you sure you want to post this announcement?</p>
-            <div className="modal-buttons">
+        <div className={overlayClass}>
+          <div className={modalBaseClass}>
+            <h3 className="mb-4 text-ink">Confirm Announcement</h3>
+            <p className="mb-6 text-ink-muted">Are you sure you want to post this announcement?</p>
+            <div className="flex justify-center gap-4">
               <button
-                className="btn-cancel"
+                className={cancelButtonClass}
                 onClick={handleCancelAnnouncement}
                 disabled={isSubmittingAnnouncement}
               >
                 Cancel
               </button>
               <button
-                className="btn-confirm"
+                className={accentConfirmButtonClass}
                 onClick={handleConfirmAnnouncement}
                 disabled={isSubmittingAnnouncement}
               >
@@ -339,33 +365,32 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* History Modal */}
       {showHistory && (
-        <div className="modal-overlay">
-          <div className="modal-content announcement-history-modal">
-            <h3>Announcement History</h3>
-            {announcementSuccess && <p className="success-message">{announcementSuccess}</p>}
-            {announcementError && <p className="error-message">{announcementError}</p>}
-            <div className="history-list">
+        <div className={overlayClass}>
+          <div className="max-h-[80vh] w-[90%] max-w-[600px] overflow-y-auto rounded-card border border-border-strong bg-panel p-8 text-left text-ink shadow-modal">
+            <h3 className="mb-4 text-ink">Announcement History</h3>
+            {announcementSuccess && <p className="mb-3 text-success-soft">{announcementSuccess}</p>}
+            {announcementError && <p className="mb-3 text-danger">{announcementError}</p>}
+            <div className="mb-4 max-h-[500px] overflow-y-auto pr-2 scrollbar-slim">
               {myAnnouncements.length > 0 ? (
                 myAnnouncements.map(announcement => (
-                  <div key={announcement.id} className={`history-item ${announcement.type?.toLowerCase() || 'info'}`}>
-                    <div className="history-content">
-                      <span className={`history-type-badge ${announcement.type?.toLowerCase() || 'info'}`}>
+                  <div key={announcement.id} className={`mb-3 flex items-start justify-between gap-3 rounded-small border border-border-hover border-l-4 bg-panel-soft p-3 ${getHistoryItemBorderClass(announcement.type)}`}>
+                    <div className="min-w-0 flex-1">
+                      <span className={`mb-1.5 mr-2 inline-block rounded-tiny px-2 py-1 text-[10px] font-bold uppercase ${getHistoryBadgeClass(announcement.type)}`}>
                         {announcement.type || 'INFO'}
                       </span>
-                      <p className="history-text">{announcement.content}</p>
-                      <span className="history-date">{new Date(announcement.createdAt).toLocaleString()}</span>
+                      <p className="mb-1.5 break-words text-sm leading-[1.5] text-ink">{announcement.content}</p>
+                      <span className="block text-xs text-ink-muted">{new Date(announcement.createdAt).toLocaleString()}</span>
                     </div>
-                    <div className="history-actions">
+                    <div className="flex shrink-0 gap-2">
                       <button
-                        className="btn-edit"
+                        className="cursor-pointer rounded-tiny border-0 bg-[#4f46e5] px-3 py-1.5 text-xs text-white transition-all duration-200 hover:bg-[#4338ca] hover:shadow-[0_2px_8px_rgba(79,70,229,0.3)]"
                         onClick={() => handleEditClick(announcement)}
                       >
                         Edit
                       </button>
                       <button
-                        className="btn-delete"
+                        className="cursor-pointer rounded-tiny border-0 bg-danger px-3 py-1.5 text-xs text-white transition-all duration-200 hover:bg-[#dc2626] hover:shadow-[0_2px_8px_rgba(239,68,68,0.3)]"
                         onClick={() => handleDeleteClick(announcement.id)}
                       >
                         Delete
@@ -374,32 +399,32 @@ const AdminDashboard = () => {
                   </div>
                 ))
               ) : (
-                <p style={{ color: '#9ca3af' }}>No announcements yet</p>
+                <p className="text-ink-muted">No announcements yet</p>
               )}
             </div>
-            <div className="modal-buttons">
-              <button className="btn-confirm" onClick={() => setShowHistory(false)}>Close</button>
+            <div className="flex justify-center gap-4">
+              <button className={accentConfirmButtonClass} onClick={() => setShowHistory(false)}>Close</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Edit Announcement Modal */}
       {showEditModal && editingAnnouncement && (
-        <div className="modal-overlay">
-          <div className="modal-content announcement-modal">
-            <h3>Edit Announcement</h3>
-            {announcementError && <p className="error-message">{announcementError}</p>}
+        <div className={overlayClass}>
+          <div className="w-[90%] max-w-[500px] rounded-card border border-border-strong bg-panel p-8 text-center text-ink shadow-modal">
+            <h3 className="mb-4 text-ink">Edit Announcement</h3>
+            {announcementError && <p className="mb-3 text-danger">{announcementError}</p>}
             <textarea
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
               placeholder="Edit your announcement..."
               rows="6"
               disabled={isSubmittingAnnouncement}
+              className="w-full resize-none rounded-control border border-[rgba(99,102,241,0.3)] bg-[linear-gradient(180deg,rgba(99,102,241,0.12),rgba(79,70,229,0.08))] p-2.5 font-[inherit] text-sm text-[#eef2ff] outline-none transition-all duration-200 placeholder:text-[rgba(238,242,255,0.5)] focus:border-accent-soft focus:shadow-[0_0_0_3px_rgba(129,140,248,0.2)]"
             />
-            <div className="modal-buttons">
+            <div className="mt-4 flex justify-center gap-4">
               <button
-                className="btn-cancel"
+                className={cancelButtonClass}
                 onClick={() => {
                   setShowEditModal(false);
                   setEditingAnnouncement(null);
@@ -411,7 +436,7 @@ const AdminDashboard = () => {
                 Cancel
               </button>
               <button
-                className="btn-confirm"
+                className={accentConfirmButtonClass}
                 onClick={handleSaveEdit}
                 disabled={isSubmittingAnnouncement}
               >
@@ -422,16 +447,16 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      <aside className="sidebar">
-        <div className="sidebar__brand">
-          <span className="logo">WorkForce<br />Portal</span>
+      <aside className="flex h-full w-[280px] shrink-0 flex-col rounded-panel bg-surface px-5 py-[30px] shadow-panel max-[768px]:w-full max-[768px]:flex-row max-[768px]:gap-2.5 max-[768px]:overflow-x-auto max-[768px]:rounded-card max-[768px]:p-[15px]">
+        <div>
+          <span className="mb-[30px] block w-full text-center text-[32px] font-bold leading-[1.3] tracking-[-0.02em] text-brand-gradient max-[768px]:mb-0 max-[768px]:text-[24px]">WorkForce<br />Portal</span>
         </div>
 
-        <nav className="nav">
+        <nav className="flex flex-grow flex-col gap-3 max-[768px]:flex-row max-[768px]:flex-nowrap max-[768px]:gap-2.5">
           {NAV_ITEMS.map(({ id, label }) => (
             <button
               key={id}
-              className={`nav-item ${id === getActiveId() ? 'nav-item--active' : ''}`}
+              className={`flex cursor-pointer select-none items-center rounded-card border-0 bg-transparent px-[18px] py-[14px] text-left text-base text-ink transition-all duration-300 ease-[ease] hover:bg-brand-gradient hover:text-white max-[768px]:flex-1 max-[768px]:px-3 max-[768px]:py-2.5 max-[768px]:text-center max-[768px]:text-sm max-[768px]:whitespace-nowrap ${id === getActiveId() ? 'bg-brand-gradient font-semibold text-white shadow-accent' : ''}`}
               onClick={() => handleNavClick(id)}
             >
               {label}
@@ -439,59 +464,59 @@ const AdminDashboard = () => {
           ))}
         </nav>
 
-        <div className="sidebar__spacer" />
-        <button className="sidebar__logout" onClick={handleLogoutClick}>Logout</button>
+        <div className="flex-1 max-[768px]:hidden" />
+        <button className="mt-auto cursor-pointer rounded-card border-0 bg-danger px-[14px] py-[14px] text-base font-bold text-white transition-all duration-300 ease-[ease] hover:shadow-danger max-[768px]:mt-0 max-[768px]:px-3 max-[768px]:py-2.5 max-[768px]:text-sm" onClick={handleLogoutClick}>Logout</button>
       </aside>
 
-      <main className={`main ${enter ? 'enter' : ''}`}>
-        <section className="admin-page-header">
-          <h1 className="admin-page-title">Team Overview</h1>
-          <div className="admin-header-meta">
-            <span className="admin-header-tag">ADMIN</span>
-            <span className="admin-page-datetime">{formatDateTime(currentTime)}</span>
+      <main className={`flex h-full flex-1 flex-col overflow-hidden rounded-panel bg-surface p-[18px] shadow-panel-soft max-[768px]:p-5 ${enter ? 'animate-admin-in' : ''}`}>
+        <section className="mb-3 flex items-center justify-between gap-3 max-[900px]:flex-col max-[900px]:items-start">
+          <h1 className="m-0 text-[28px] font-bold">Team Overview</h1>
+          <div className="inline-flex items-center gap-2.5">
+            <span className="inline-flex items-center rounded-full border border-accent-lighter/70 bg-brand-gradient px-2.5 py-[5px] text-[11px] font-extrabold uppercase tracking-[0.06em] text-white shadow-[0_6px_16px_rgba(79,70,229,0.35)]">ADMIN</span>
+            <span className="text-sm text-accent-soft">{formatDateTime(currentTime)}</span>
           </div>
         </section>
 
-        <section className="welcome-container admin-profile-card">
-          <div className="avatar">
+        <section className="flex min-h-[120px] items-center gap-5 rounded-card px-[18px] py-3">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border-base bg-[#1f2933] text-[32px]">
             {avatarSrc ? (
-              <img src={avatarSrc} alt="Profile Avatar" className="avatar-image" />
+              <img src={avatarSrc} alt="Profile Avatar" className="h-full w-full object-cover" />
             ) : (
               '👤'
             )}
           </div>
-          <div className="welcome-content">
-            <h1>
+          <div>
+            <h1 className="m-0 text-[20px] text-ink">
               Welcome,
               <br />
-              <span>{user?.lastName}, {user?.firstName}</span>
+              <span className="font-bold text-accent-soft">{user?.lastName}, {user?.firstName}</span>
             </h1>
           </div>
         </section>
 
-        <section className="content-stack admin-stats-stack">
-          <div className="stats-row">
+        <section className="flex flex-col gap-[18px]">
+          <div className="mt-2 grid grid-cols-4 gap-3 max-[900px]:grid-cols-2">
             {statCards.map((stat) => (
-              <div key={stat.title} className="stat-card">
-                <div className="stat-title">{stat.title}</div>
-                <div className="stat-value">
+              <div key={stat.title} className="flex h-20 flex-col items-start justify-center rounded-[10px] border border-[rgba(99,102,241,0.12)] bg-[linear-gradient(180deg,rgba(99,102,241,0.14),rgba(79,70,229,0.06))] px-3 py-2.5">
+                <div className="mb-1.5 text-left text-[13px] text-accent-pale">{stat.title}</div>
+                <div className="text-left text-base font-extrabold text-[#eef2ff]">
                   {stat.title === 'Leave Approvals' ? `${stat.value} pending` : stat.value}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="content-row bottom-row">
-            <div className="card announcement admin-announcement">
-              <h3>Announcement</h3>
-              <div className="card-box">
-                {announcementSuccess && <p className="success-message" style={{ marginBottom: '12px' }}>{announcementSuccess}</p>}
-                {announcementError && <p className="error-message" style={{ marginBottom: '12px' }}>{announcementError}</p>}
+          <div className="mt-3 grid grid-cols-[65%_35%] items-start gap-4 max-[900px]:grid-cols-1">
+            <div className="min-h-[220px] rounded-card border border-border-base bg-surface p-4">
+              <h3 className="mb-2.5 text-ink">Announcement</h3>
+              <div className="rounded-control bg-[rgba(255,255,255,0.02)] p-3 text-ink">
+                {announcementSuccess && <p className="mb-3 text-success-soft">{announcementSuccess}</p>}
+                {announcementError && <p className="mb-3 text-danger">{announcementError}</p>}
 
-                <div style={{ marginBottom: '12px' }}>
-                  <label style={{ display: 'block', color: '#e5e7eb', fontSize: '12px', marginBottom: '6px', fontWeight: '500' }}>Type</label>
+                <div className="mb-3">
+                  <label className="mb-1.5 block text-xs font-medium text-ink">Type</label>
                   <select
-                    className="announcement-type-select"
+                    className="w-full cursor-pointer rounded-small border border-[rgba(99,102,241,0.3)] bg-[linear-gradient(180deg,rgba(99,102,241,0.12),rgba(79,70,229,0.08))] px-2.5 py-2 font-[inherit] text-sm text-[#eef2ff] outline-none [color-scheme:dark] focus:border-accent-soft focus:shadow-[0_0_0_3px_rgba(129,140,248,0.15)] [&_option]:bg-panel [&_option]:text-[#eef2ff]"
                     value={announcementType}
                     onChange={(e) => setAnnouncementType(e.target.value)}
                   >
@@ -505,20 +530,19 @@ const AdminDashboard = () => {
                   value={announcementContent}
                   onChange={(e) => setAnnouncementContent(e.target.value)}
                   placeholder="Type your announcement here..."
-                  style={{ minHeight: '120px' }}
+                  className="min-h-[120px] h-[120px] w-full resize-none rounded-control border border-[rgba(99,102,241,0.3)] bg-[linear-gradient(180deg,rgba(99,102,241,0.12),rgba(79,70,229,0.08))] p-2.5 font-[inherit] text-sm text-[#eef2ff] outline-none transition-all duration-200 placeholder:text-[rgba(238,242,255,0.5)] focus:border-accent-soft focus:bg-[linear-gradient(180deg,rgba(99,102,241,0.18),rgba(79,70,229,0.12))] focus:shadow-[0_0_0_3px_rgba(129,140,248,0.2)]"
                 />
-                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '12px' }}>
+                <div className="mt-3 flex justify-center gap-2.5">
                   <button
-                    className="dashboard-clock-in"
+                    className="cursor-pointer rounded-control border-0 bg-brand-gradient px-3.5 py-2 text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(99,102,241,0.4)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
                     onClick={handlePostAnnouncementClick}
                     disabled={isSubmittingAnnouncement || !announcementContent.trim()}
                   >
                     {isSubmittingAnnouncement ? 'Posting...' : 'Post'}
                   </button>
                   <button
-                    className="dashboard-clock-in"
+                    className="cursor-pointer rounded-control border-0 bg-[#8b5cf6] px-3.5 py-2 text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(139,92,246,0.4)]"
                     onClick={handleHistoryClick}
-                    style={{ background: '#8b5cf6' }}
                   >
                     History
                   </button>
@@ -526,9 +550,9 @@ const AdminDashboard = () => {
               </div>
             </div>
 
-            <div className="card recent-leave">
-              <h3>Recent Leave Request</h3>
-              <div className="card-box recent-leave-list">
+            <div className="min-h-[220px] rounded-card border border-border-base bg-surface p-4">
+              <h3 className="mb-2.5 text-ink">Recent Leave Request</h3>
+              <div className="flex flex-col gap-2.5 rounded-control bg-[rgba(255,255,255,0.02)] p-3 text-ink">
                 {recentLeaveRequests.length > 0 ? (
                   recentLeaveRequests.map((leave) => {
                     const leaveTheme = getLeaveTypeTheme(leave.type || leave.leaveType);
@@ -536,20 +560,19 @@ const AdminDashboard = () => {
                     return (
                       <div
                         key={leave.id}
-                        className={`recent-leave-card recent-leave-card--${leaveTheme}`}
+                        className={`cursor-pointer rounded-[10px] border p-3 text-[#eef2ff] ${getLeaveCardThemeClass(leaveTheme)}`}
                         role="button"
                         tabIndex={0}
                         onClick={() => navigate(`/admin-leave?id=${encodeURIComponent(leave.id)}`)}
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/admin-leave?id=${encodeURIComponent(leave.id)}`); }}
-                        style={{ cursor: 'pointer' }}
                         title={`Open leave request by ${leave.employee || 'Unknown'}`}
                       >
-                        <div className="recent-leave-card__top">
-                          <span className="recent-leave-card__name">{leave.employee || 'Unknown'}</span>
-                          <span className="recent-leave-card__type">{formatLeaveType(leave.type || leave.leaveType)}</span>
+                        <div className="flex items-center justify-between gap-2.5">
+                          <span className="font-bold text-white">{leave.employee || 'Unknown'}</span>
+                          <span className="text-xs capitalize text-accent-pale">{formatLeaveType(leave.type || leave.leaveType)}</span>
                         </div>
 
-                        <div className="recent-leave-card__meta">
+                        <div className="mt-2 flex items-center justify-between gap-2.5 text-[13px] text-[#dbeafe]">
                           <span>{formatLeaveDays(leave.totalDays)}</span>
                           <span className={getStatusBadgeClass(leave.status)}>{leave.status || 'PENDING'}</span>
                         </div>
@@ -557,7 +580,7 @@ const AdminDashboard = () => {
                     );
                   })
                 ) : (
-                  <div style={{ color: '#9ca3af' }}>No leave requests found.</div>
+                  <div className="text-ink-muted">No leave requests found.</div>
                 )}
               </div>
             </div>
@@ -569,4 +592,3 @@ const AdminDashboard = () => {
 };
 
 export default AdminDashboard;
-
